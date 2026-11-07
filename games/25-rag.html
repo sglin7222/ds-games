@@ -80,6 +80,7 @@
 .fml{font-family:var(--font-mono);font-size:13px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;
   color:var(--ink);background:var(--sunken);border-radius:8px;padding:10px 12px}
 .check .ans>*+*{margin-top:10px}
+[id^="k-"]{scroll-margin-top:72px}
 .refs{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink-soft)}
 </style>
 </head>
@@ -92,11 +93,12 @@
     <div class="jump">
       <a href="#s0"><span class="n">00</span>定義</a>
       <a href="#s1"><span class="n">01</span>練習</a>
-      <a href="#s2"><span class="n">02</span>遊戲</a>
-      <a href="#s3"><span class="n">03</span>原理</a>
-      <a href="#s4"><span class="n">04</span>程式</a>
-      <a href="#s5"><span class="n">05</span>應用</a>
-      <a href="#s6"><span class="n">06</span>評量</a>
+      <a href="#sk"><span class="n">02</span>基礎</a>
+      <a href="#s2"><span class="n">03</span>遊戲</a>
+      <a href="#s3"><span class="n">04</span>原理</a>
+      <a href="#s4"><span class="n">05</span>程式</a>
+      <a href="#s5"><span class="n">06</span>應用</a>
+      <a href="#s6"><span class="n">07</span>評量</a>
     </div>
   </div>
 </nav>
@@ -219,7 +221,7 @@ y = Generate(x, Z)        // 以 x 與 Z 為條件生成回答</div>
           <div class="term">
             <div class="tn">重排序 <small>reranking</small></div>
             <div class="td">先以快速方法取回較多候選，再以較精確但較慢的模型重新排序。</div>
-            <div class="ta">未實作，原理見 03。</div>
+            <div class="ta">未實作，原理見 04。</div>
           </div>
           <div class="term">
             <div class="tn">提示詞 <small>prompt</small></div>
@@ -276,10 +278,40 @@ y = Generate(x, Z)        // 以 x 與 Z 為條件生成回答</div>
         </table></div>
       </div>
       <div class="block">
+        <h3>檢索如何運作：比對向量，不是搜尋關鍵字</h3>
+        <p>RAG 的檢索不是拿問題的文字到文件裡逐字尋找。查詢時比對的是兩串數字，文件的文字要到最後一步才取回。embedding 模型與餘弦相似度的原理見 02。</p>
+        <div class="arch">
+          <div class="node" data-k="in">問題文字</div>
+          <div class="arrow"></div>
+          <div class="node" data-k="core">問題向量 <small>由 embedding 模型算出</small></div>
+          <div class="arrow"></div>
+          <div class="node" data-k="core">比對文件向量 <small>事先算好，計算相似度</small></div>
+          <div class="arrow"></div>
+          <div class="node" data-k="core">前 k 名編號 <small>此時手上只有編號與分數</small></div>
+          <div class="arrow"></div>
+          <div class="node" data-k="data">取回原文 <small>依編號查出文字</small></div>
+        </div>
+        <ol class="steps">
+          <li><b>事先準備。</b>每段文件在建立知識庫時就已轉成向量並存好，提問時不必重新閱讀文件。</li>
+          <li><b>問題轉向量。</b>以同一個 embedding 模型將問題轉成向量，使問題與文件位於同一個向量空間。</li>
+          <li><b>比對數字。</b>計算問題向量與每個文件向量的相似度。這一步只有數字運算，不看文字內容。</li>
+          <li><b>取回原文。</b>選出分數最高的 k 個編號，再依編號查出對應的文字，放入提示詞。</li>
+        </ol>
+        <div class="tablewrap"><table>
+          <thead><tr><th>比較項目</th><th>關鍵字搜尋</th><th>向量檢索</th></tr></thead>
+          <tbody>
+            <tr><td><b>比對對象</b></td><td>文字：問題的詞是否出現在文件中</td><td>數字：兩個向量的方向是否接近</td></tr>
+            <tr><td><b>判斷依據</b></td><td>字面相符</td><td>語意相近</td></tr>
+            <tr><td><b>「肚子餓了，中午哪裡可以吃便當？」</b></td><td>D1 沒有相同的兩字詞，不易找到</td><td>第 2 關中 D1 得分 0.97，排名第一</td></tr>
+          </tbody>
+        </table></div>
+        <div class="callout"><span class="tag">本關簡化</span><span class="txt">真實的 embedding 由神經網路依上下文算出，不需要詞表，每一維也沒有可直接解讀的意義。本關為了讓每個數字都看得懂，改用同義詞表手動產生向量，所以「產生向量」這一步確實是在比對詞彙，這是教學上的簡化。之後的相似度計算、前 k 名與門檻，則與真實系統相同。</span></div>
+      </div>
+      <div class="block">
         <h3>觀念檢核</h3>
         <div class="check">
           <details><summary>學校更新了圖書館開放時間，RAG 系統需要重新訓練模型嗎？</summary><div class="ans">不需要。只要更新對應 chunk 的文字與向量，模型本身不變。這是 RAG 相較於微調的主要優勢之一。</div></details>
-          <details><summary>導入 RAG 後，模型就不會產生錯誤回答嗎？</summary><div class="ans">不會。知識庫可能缺資料，檢索可能漏掉關鍵段落，模型也可能誤讀內容。RAG 能降低幻覺並提高可查證性，但無法保證正確，相關的失敗類型見 03。</div></details>
+          <details><summary>導入 RAG 後，模型就不會產生錯誤回答嗎？</summary><div class="ans">不會。知識庫可能缺資料，檢索可能漏掉關鍵段落，模型也可能誤讀內容。RAG 能降低幻覺並提高可查證性，但無法保證正確，相關的失敗類型見 04。</div></details>
           <details><summary>上下文視窗足夠大時，為何不把全部資料都放進提示詞？</summary><div class="ans">成本與延遲會隨輸入 token 增加，無關內容也可能干擾模型。研究顯示，關鍵資訊位於長輸入中段時，模型的表現常會下降。此外，權限控管也要求只提供使用者有權看到的段落。</div></details>
         </div>
       </div>
@@ -303,7 +335,7 @@ y = Generate(x, Z)        // 以 x 與 Z 為條件生成回答</div>
           <tbody>
             <tr><td><b>目的</b></td><td>逐步觀察檢索過程，理解向量比對、前 k 名選取與門檻判斷如何決定模型看得到的資料，並能分析回答失敗的原因。</td></tr>
             <tr><td><b>作法</b></td><td>以 10 段虛構校園資料作為知識庫。7 個關卡各聚焦一個因素：語意比對、相似度、無關問題、資料缺漏與 k 值。</td></tr>
-            <tr><td><b>架構</b></td><td>資料層（文件、向量）→ 檢索層（相似度、最小堆積、門檻）→ 生成層（提示詞、回答）。完整流程見 03，程式架構見 04。</td></tr>
+            <tr><td><b>架構</b></td><td>資料層（文件、向量）→ 檢索層（相似度、最小堆積、門檻）→ 生成層（提示詞、回答）。完整流程見 04，程式架構見 05。</td></tr>
             <tr><td><b>成果</b></td><td>完成手算驗證、不同 k 值的比較，以及一則失敗案例分析。</td></tr>
           </tbody>
         </table></div>
@@ -312,12 +344,13 @@ y = Generate(x, Z)        // 以 x 與 Z 為條件生成回答</div>
         <h3>練習步驟</h3>
         <ol class="steps">
           <li><b>研讀定義。</b>閱讀 00，確認能說明各術語的意義。</li>
+          <li><b>研讀基礎。</b>閱讀 02，了解切塊、Embedding 與餘弦相似度的原理。</li>
           <li><b>觀察完整流程。</b>以演示模式執行第 1 關，記錄問題向量、各文件分數與堆積的變化。</li>
-          <li><b>手算驗證。</b>依 03 的算式驗算 D1 與 D9 的分數，並與畫面比對。</li>
+          <li><b>手算驗證。</b>依 02 的算式驗算 D1 與 D9 的分數，並與畫面比對。</li>
           <li><b>比較關鍵情境。</b>第 2 關比較字面與語意；第 4、5 關區分「查無資料」與「有資料但無答案」；第 6、7 關比較 k=1 與 k=2。</li>
           <li><b>檢驗理解。</b>切換闖關模式，在答案揭曉前自行判斷每一步的結果。</li>
-          <li><b>分析失敗案例。</b>在「自己問」輸入問題，找出一題回答不理想的例子，對照 03 的失敗類型說明原因與改善方式。</li>
-          <li><b>綜合評量。</b>完成 06 的題目後，再展開參考答案對照。</li>
+          <li><b>分析失敗案例。</b>在「自己問」輸入問題，找出一題回答不理想的例子，對照 04 的失敗類型說明原因與改善方式。</li>
+          <li><b>綜合評量。</b>完成 07 的題目後，再展開參考答案對照。</li>
         </ol>
       </div>
       <div class="cols">
@@ -361,10 +394,224 @@ y = Generate(x, Z)        // 以 x 與 Z 為條件生成回答</div>
     </div>
   </section>
 
-  <!-- ============ 02 遊戲 ============ -->
-  <section class="sec" id="s2">
+  <!-- ============ 02 基礎 ============ -->
+  <section class="sec" id="sk">
     <div class="sec-head">
       <span class="sec-num">02</span>
+      <div>
+        <h2>遊戲前必讀：切塊、Embedding 與餘弦相似度</h2>
+        <p class="sub">依系統實際發生的順序，說明遊戲中這三個步驟的原理。</p>
+      </div>
+    </div>
+    <div class="sec-body">
+      <div class="block">
+        <h3>三個步驟在遊戲中的位置</h3>
+        <div class="tablewrap"><table>
+          <thead><tr><th>步驟</th><th>做什麼</th><th>何時發生</th><th>遊戲中的位置</th></tr></thead>
+          <tbody>
+            <tr><td><b>切塊</b></td><td>將長文件切成檢索單位</td><td>離線，資料更新時</td><td>開始前已完成，10 段文件就是結果</td></tr>
+            <tr><td><b>Embedding</b></td><td>將文字轉成向量</td><td>文件在離線時，問題在提問時</td><td>文件向量已算好；「把問題變成向量」這一步</td></tr>
+            <tr><td><b>餘弦相似度</b></td><td>計算問題與文件的接近程度</td><td>線上，每次提問時</td><td>逐段顯示分數的每一步</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+
+      <div class="block">
+        <h3 id="k-chunk">步驟一：切塊（遊戲開始前已完成）</h3>
+        <p>chunk 是檢索的最小單位。太大時向量會混合多個主題，且占用較多上下文；太小時則失去前後文，規定的條件與結論可能被切開。</p>
+        <h4>為什麼要切塊</h4>
+        <ul class="bullets">
+          <li><b>一個向量只能代表有限的語意</b> —— 整份文件壓成一個向量，多個主題會互相平均，哪個主題都不明顯。</li>
+          <li><b>模型有輸入上限</b> —— embedding 模型與語言模型都有 token 上限，長文件無法一次處理。</li>
+          <li><b>上下文是有限的預算</b> —— 只放入相關段落，才有空間容納規則、問題與回答。</li>
+          <li><b>引用要能定位</b> —— chunk 越明確，回答越能指出出自哪一條、哪一頁。</li>
+        </ul>
+        <h4>切塊的流程</h4>
+        <ol class="steps">
+          <li><b>解析。</b>從 PDF、網頁或 Word 取出文字，還原標題層級與表格，並去除重複的頁首頁尾。</li>
+          <li><b>切分。</b>依選定的策略切成 chunk。</li>
+          <li><b>補上下文。</b>在 chunk 前加上文件名稱與章節標題，讓片段離開原文後仍看得懂。</li>
+          <li><b>附中繼資料。</b>記錄來源、版本、生效日與權限，再送去計算向量。</li>
+        </ol>
+        <h4>切塊策略</h4>
+        <div class="tablewrap"><table>
+          <thead><tr><th>策略</th><th>作法</th><th>優點</th><th>缺點</th><th>適用資料</th></tr></thead>
+          <tbody>
+            <tr><td><b>固定長度</b></td><td>每 N 個 token 切一段</td><td>實作簡單、大小一致</td><td>可能切斷語句</td><td>結構鬆散的長文</td></tr>
+            <tr><td><b>固定長度＋重疊</b></td><td>相鄰塊共用部分內容</td><td>降低邊界資訊遺失</td><td>增加儲存量與重複內容</td><td>一般文件</td></tr>
+            <tr><td><b>依文件結構</b></td><td>依章節、條文、段落切分</td><td>語意單位完整</td><td>需要解析結構，長度不一</td><td>法規、手冊</td></tr>
+            <tr><td><b>語意切塊</b></td><td>計算相鄰句子的相似度，在相似度驟降處切開</td><td>切點貼近主題轉換</td><td>需要額外計算，大小不一</td><td>主題多變的長文</td></tr>
+            <tr><td><b>依程式結構</b></td><td>依函式、類別切分</td><td>保留可理解的程式單位</td><td>每種語言都需要解析器</td><td>程式碼</td></tr>
+            <tr><td><b>父子塊</b></td><td>以小塊檢索，回傳所屬大塊</td><td>兼顧檢索精度與上下文</td><td>索引與對應關係較複雜</td><td>長篇技術文件</td></tr>
+          </tbody>
+        </table></div>
+        <h4>遞迴切分：實務上最常見的作法</h4>
+        <p>依序嘗試由大到小的分隔單位，盡量保留完整的段落與句子，只有在放不下時才切得更細。</p>
+        <div class="fml">分隔單位 = [章節, 段落, 句號, 逗號, 單字]
+
+split(文字, 單位, s):
+  若 長度(文字) ≤ s：回傳 [文字]
+  以 單位[0] 切開文字，將相鄰片段累積成不超過 s 的區塊
+  仍超過 s 的區塊，以 單位[1:] 遞迴切分</div>
+        <h4>切壞的例子</h4>
+        <p>假設 D6「宿舍門禁時間是晚上 23:30，晚歸要先登記。」在逗號處被切開：</p>
+        <div class="tablewrap"><table>
+          <thead><tr><th>片段</th><th>內容</th><th>問題</th></tr></thead>
+          <tbody>
+            <tr><td><b>前塊</b></td><td>宿舍門禁時間是晚上 23:30，</td><td>少了晚歸的處理方式</td></tr>
+            <tr><td><b>後塊</b></td><td>晚歸要先登記。</td><td>少了主詞，看不出是宿舍的規定，問「宿舍」時也較難被取回</td></tr>
+          </tbody>
+        </table></div>
+        <h4>大小與重疊的計算</h4>
+        <div class="fml">切塊大小 s、重疊 o，每次前進 s − o 個 token：
+chunk 數量 = ⌈(L − o) / (s − o)⌉，L 為文件總長度
+儲存量約增為 s / (s − o) 倍
+
+例：L = 100,000、s = 500、o = 100
+chunk 數量 = ⌈99,900 / 400⌉ = 250
+儲存量 = 500 / 400 = 1.25 倍</div>
+        <p>s 沒有通用的最佳值。實務上常從數百個 token 試起，再以測試題比較不同設定的 Recall@k，也就是「應取回的段落有多少被取回」。</p>
+        <div class="callout" data-k="key"><span class="tag">中繼資料</span><span class="txt">每個 chunk 應同時保存來源、章節、版本、生效日與存取權限。這些欄位支援引用、過濾舊版資料與權限控管，是正式系統不可省略的部分。</span></div>
+        <div class="callout"><span class="tag">本關對應</span><span class="txt">遊戲裡的 10 段文件就是切好的 chunk，編號 D1 到 D10，所以遊戲一開始就已經過這一步。</span></div>
+      </div>
+
+      <div class="block">
+        <h3 id="k-emb">步驟二：Embedding（文字變成向量）</h3>
+        <p>embedding 模型是一個函式 f，將一段文字對應到 d 維的實數向量。它的目標不是記住文字，而是讓意思相近的文字得到方向相近的向量。</p>
+        <div class="fml">f(文字) → v，v 是 d 個實數組成的向量
+f("餐廳幾點開") → [0.12, −0.48, 0.03, …]   // 數值僅為示意</div>
+        <p>每個 chunk 在建立知識庫時轉換一次，存入索引；使用者提問時，問題再以同一個模型轉換一次。遊戲中「把問題變成向量」就是後者。</p>
+        <h4>為什麼不能直接用編號代表文字</h4>
+        <p>電腦要比較文字，必須先把文字變成數字。最簡單的作法是 one-hot：每個詞占一格，該詞為 1，其餘為 0。但這樣任兩個不同的詞都互相垂直，看不出遠近。embedding 改用稠密向量，讓相近的詞靠在一起。</p>
+        <div class="tablewrap"><table>
+          <thead><tr><th>表示法</th><th>餐廳</th><th>食堂</th><th>火車</th><th>餐廳與食堂</th><th>餐廳與火車</th></tr></thead>
+          <tbody>
+            <tr><td><b>one-hot</b></td><td class="mono">(1, 0, 0)</td><td class="mono">(0, 1, 0)</td><td class="mono">(0, 0, 1)</td><td class="mono">0</td><td class="mono">0</td></tr>
+            <tr><td><b>稠密向量（示意）</b></td><td class="mono">(0.9, 0.2)</td><td class="mono">(0.8, 0.3)</td><td class="mono">(0.1, 0.9)</td><td class="mono">0.99</td><td class="mono">0.32</td></tr>
+          </tbody>
+        </table></div>
+        <p>語意能被學到，依據的是分布假說：出現在相似上下文中的詞，意思也相近。「餐廳」與「食堂」常出現在「去＿＿吃飯」這類語境，模型便會給它們相近的向量。</p>
+        <h4>從文字到向量</h4>
+        <ol class="steps">
+          <li><b>斷詞（tokenization）。</b>將文字切成 token，並轉為編號。</li>
+          <li><b>查表。</b>每個編號對應一個初始向量，再加入位置資訊，讓模型知道詞序。</li>
+          <li><b>Transformer 編碼。</b>經過多層自注意力運算，每個 token 的向量依上下文調整。因此「蘋果很甜」與「蘋果發表新手機」中的「蘋果」會得到不同的向量。</li>
+          <li><b>池化（pooling）。</b>將所有 token 的向量合併成一個向量，常見作法是取平均，或取特殊 token 的向量。</li>
+          <li><b>正規化。</b>許多系統會將向量調整為長度 1，方便後續比較。</li>
+        </ol>
+        <h4>自注意力：向量如何吸收上下文</h4>
+        <div class="fml">Attention(Q, K, V) = softmax(Q Kᵀ / √dₖ) V</div>
+        <p>每個 token 產生三個向量：查詢 Q、鍵 K、值 V。某個 token 的 Q 與所有 token 的 K 計算內積，得到應該關注誰的權重，再以權重對 V 加權平均，作為新的向量。在「蘋果發表新手機」中，「蘋果」會給「手機」較高的權重，向量因此偏向公司的意思（Vaswani 等人，2017）。這裡的內積，與後面相似度計算用的是同一種運算。</p>
+        <h4>池化與正規化的計算</h4>
+        <div class="fml">三個 token 的向量：(1, 0)、(0, 1)、(1, 1)
+平均池化：((1+0+1)/3, (0+1+1)/3) ≈ (0.67, 0.67)
+長度：√(0.67² + 0.67²) ≈ 0.94
+正規化：(0.67/0.94, 0.67/0.94) ≈ (0.71, 0.71)，長度為 1</div>
+        <h4>為何意思相近的文字會靠近</h4>
+        <p>向量的位置不是人工指定，而是訓練出來的。常見作法是對比學習（contrastive learning），以大量相關的文字配對訓練，例如問題與含有答案的段落（Reimers &amp; Gurevych，2019；Karpukhin 等人，2020）。</p>
+        <ul class="bullets">
+          <li><b>正例</b> —— 問題與對應的段落，訓練時拉近兩者的向量。</li>
+          <li><b>負例</b> —— 問題與無關的段落，例如同一批資料中其他問題的段落，訓練時將兩者推遠。</li>
+        </ul>
+        <div class="fml">損失 = −log( exp(sim(q, p⁺) / τ) ÷ Σⱼ exp(sim(q, pⱼ) / τ) )
+q：問題　p⁺：正確段落　pⱼ：正確段落與所有負例
+sim：相似度　τ：溫度，控制分數差距被放大的程度</div>
+        <div class="fml">例：一批 3 段，τ = 0.1
+訓練初期相似度混亂，正確段落 0.3，另兩段 0.8、0.1
+  正確段落的機率 = e³ ÷ (e³ + e⁸ + e¹) ≈ 0.007，損失 ≈ 5.0
+訓練後正確段落 0.8，另兩段 0.3、0.1
+  正確段落的機率 = e⁸ ÷ (e⁸ + e³ + e¹) ≈ 0.992，損失 ≈ 0.008</div>
+        <p>訓練時不斷調整模型參數，使損失變小，也就是讓正確段落的相似度明顯高於其他段落。經過大量配對後，「肚子餓」與「用餐」這類常對應到相同內容的說法，向量就會互相靠近。沒有人規定第幾維代表什麼，因此單一維度通常無法解讀。</p>
+        <h4>使用上的限制</h4>
+        <ul class="bullets">
+          <li><b>文件向量可事先計算</b> —— 問題與文件分別編碼，因此文件向量能先存好，查詢時只需計算問題的向量。</li>
+          <li><b>有輸入長度上限</b> —— 超過上限的文字會被截斷，過長的內容語意也會被稀釋，這是需要切塊的原因之一。</li>
+          <li><b>受訓練資料影響</b> —— 訓練資料中少見的專有名詞與編號效果較差，須搭配 BM25 或改用領域模型。</li>
+          <li><b>要配合資料的語言</b> —— 中文資料應選擇以中文或多語資料訓練的模型。</li>
+          <li><b>維度是成本取捨</b> —— 維度增加時，儲存量與比對時間 O(N·d) 都隨 d 成比例上升。</li>
+        </ul>
+        <div class="callout"><span class="tag">本關對應</span><span class="txt">遊戲以 8 個主題的同義詞表代替上述模型，每一格都看得懂，但只認得詞表內的詞。真實模型會依上下文判斷，不需要詞表。</span></div>
+      </div>
+
+      <div class="block">
+        <h3 id="k-cos">步驟三：餘弦相似度（比對兩個向量）</h3>
+        <p>取得問題向量後，系統逐一與每個文件向量計算相似度。遊戲中逐段顯示的分數就來自這個公式。</p>
+        <div class="fml">cos(q, d) = (q · d) / (‖q‖ × ‖d‖)
+q · d = q₁d₁ + q₂d₂ + … + qₙdₙ      // 內積：對應的格子相乘再加總
+‖q‖ = √(q₁² + q₂² + … + qₙ²)        // 長度</div>
+        <h4>幾何意義</h4>
+        <p>每個向量都可視為從原點出發的箭頭。內積與兩向量的夾角 θ 有以下關係，移項後就得到上面的公式。因此餘弦相似度比較的是箭頭的方向，也就是夾角的大小。</p>
+        <div class="fml">q · d = ‖q‖ × ‖d‖ × cos θ
+
+推導：q、d 與 q − d 構成三角形，由餘弦定理
+  ‖q − d‖² = ‖q‖² + ‖d‖² − 2‖q‖‖d‖ cos θ
+另將左式展開
+  ‖q − d‖² = ‖q‖² + ‖d‖² − 2(q · d)
+比較兩式，得 q · d = ‖q‖‖d‖ cos θ</div>
+        <p>由柯西不等式 |q · d| ≤ ‖q‖‖d‖，這個比值一定落在 −1 到 1 之間，所以不同文件的分數可以放在同一個尺度上比較。</p>
+        <figure class="fig" style="max-width:340px;margin:10px auto">
+          <svg viewBox="0 0 260 190" role="img" aria-label="問題向量 q 與文件向量 D1 的夾角約 49 度">
+            <defs><marker id="cosArrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="context-stroke"/></marker></defs>
+            <line class="ar" x1="40" y1="170" x2="240" y2="170"/><line class="ar" x1="40" y1="170" x2="40" y2="24"/>
+            <text x="246" y="174">吃</text><text x="40" y="16" text-anchor="middle">時間</text>
+            <line x1="40" y1="170" x2="80" y2="90" stroke="var(--accent)" stroke-width="2.4" marker-end="url(#cosArrow)"/>
+            <line x1="40" y1="170" x2="200" y2="130" stroke="var(--jade)" stroke-width="2.4" marker-end="url(#cosArrow)"/>
+            <path class="ar" d="M78.8 160.3A40 40 0 0 0 57.9 134.2"/>
+            <text x="84" y="84">q (1, 2)</text><text x="204" y="124" text-anchor="middle">D1 (4, 1)</text><text x="84" y="142">θ ≈ 49.4°</text>
+          </svg>
+          <figcaption>第 1 關的 q 與 D1 只有「吃」「時間」兩維不為 0，可以畫在平面上。cos 49.4° ≈ 0.65，與下表算出的相似度相同。</figcaption>
+        </figure>
+        <div class="tablewrap"><table>
+          <thead><tr><th>夾角 θ</th><th>cos θ</th><th>意義</th><th>範例（q = (3, 4)）</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">0°</td><td class="mono">1</td><td>方向相同</td><td class="mono">d = (6, 8)：50 ÷ (5 × 10) = 1</td></tr>
+            <tr><td class="mono">90°</td><td class="mono">0</td><td>互相垂直，沒有共同方向</td><td class="mono">d = (4, −3)：0 ÷ (5 × 5) = 0</td></tr>
+            <tr><td class="mono">180°</td><td class="mono">−1</td><td>方向相反</td><td class="mono">d = (−3, −4)：−25 ÷ (5 × 5) = −1</td></tr>
+          </tbody>
+        </table></div>
+        <p>本關的向量沒有負數，因此分數落在 0 到 1。真實的 embedding 含有負數，且不同模型的分數分布差異很大，不能直接以「0.8 算很像」判斷。</p>
+        <h4>實際計算</h4>
+        <p>以第 1 關實際數值驗算。問題「餐廳幾點開放？」的向量 q 命中「吃 1、時間 2」；D1 命中「吃 4、時間 1」；D9 命中「時間 1、運動 1、證件 1」。</p>
+        <div class="tablewrap"><table>
+          <thead><tr><th>步驟</th><th class="mono">D1</th><th class="mono">D9</th></tr></thead>
+          <tbody>
+            <tr><td>內積 q · d</td><td class="mono">1×4 + 2×1 = 6</td><td class="mono">2×1 = 2</td></tr>
+            <tr><td>長度 ‖q‖</td><td class="mono">√(1² + 2²) = √5</td><td class="mono">√5</td></tr>
+            <tr><td>長度 ‖d‖</td><td class="mono">√(4² + 1²) = √17</td><td class="mono">√(1² + 1² + 1²) = √3</td></tr>
+            <tr><td>相似度</td><td class="mono">6 ÷ √85 ≈ 0.651</td><td class="mono">2 ÷ √15 ≈ 0.516</td></tr>
+          </tbody>
+        </table></div>
+        <ul class="bullets">
+          <li><b>為何除以長度</b> —— 內積會隨向量長度增加。若將 D1 的內容重複一次，向量變為 (8, 2)，內積由 6 變成 12，餘弦相似度則是 12 ÷ (√5 × √68) ≈ 0.651，維持不變。因此長文件不會僅因詞彙多而得到高分。</li>
+          <li><b>預先正規化</b> —— 若向量已先轉為單位長度，餘弦相似度等於內積，查詢時可省去長度計算。例如 q 正規化為 (0.447, 0.894)、D1 為 (0.970, 0.243)，內積 0.447 × 0.970 + 0.894 × 0.243 ≈ 0.651，結果相同。</li>
+          <li><b>零向量</b> —— 長度為 0 時分母為 0，公式沒有定義，程式須另外處理。本關直接回傳 0，第 4 關就是這種情況。</li>
+          <li><b>高維度的特性</b> —— 方向隨機的兩個向量，維度越高，夾角越接近 90°。真實模型的分數也常集中在某個範圍，門檻必須以測試資料校正。</li>
+          <li><b>與歐氏距離的關係</b> —— 對單位向量 u、v，‖u − v‖² = 2 − 2 cos θ。距離越小，餘弦相似度越高，兩者的排名相同。</li>
+          <li><b>計算成本</b> —— 每段文件約需 d 次乘加，N 段文件共 O(N·d)，這就是線性掃描的主要成本。</li>
+          <li><b>向量空間不可混用</b> —— 查詢與文件必須使用同一個 embedding 模型。更換模型時，整個知識庫都要重新計算向量。</li>
+          <li><b>手做與真實向量的差異</b> —— 本關每一維都有明確主題；真實 embedding 常有數百至數千維，單一維度通常沒有可直接解讀的意義。</li>
+        </ul>
+        <h4>三種常見的度量</h4>
+        <div class="tablewrap"><table>
+          <thead><tr><th>度量</th><th>公式</th><th>受長度影響</th><th>判斷方式</th></tr></thead>
+          <tbody>
+            <tr><td><b>內積</b></td><td class="mono">q · d</td><td>是</td><td>越大越相似</td></tr>
+            <tr><td><b>餘弦相似度</b></td><td class="mono">(q · d) / (‖q‖‖d‖)</td><td>否</td><td>越大越相似</td></tr>
+            <tr><td><b>歐氏距離</b></td><td class="mono">‖q − d‖</td><td>是</td><td>越小越相似</td></tr>
+          </tbody>
+        </table></div>
+        <p>向量都是單位長度時，三者的排名相同。使用時應依 embedding 模型的建議選擇。</p>
+        <div class="check">
+          <details><summary>手算練習：第 1 關的 D3 分數是多少？</summary><div class="ans">D3「圖書館平日開放到晚上 22:00，週末開放到 17:00。」命中「時間 1、書 2」。內積為 2×1 = 2，‖q‖ = √5，‖D3‖ = √(1² + 2²) = √5，相似度為 2 ÷ 5 = 0.40，與遊戲顯示的分數相同。</div></details>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 03 遊戲 ============ -->
+  <section class="sec" id="s2">
+    <div class="sec-head">
+      <span class="sec-num">03</span>
       <div>
         <h2>互動練習</h2>
         <p class="sub">選擇關卡後逐步執行，觀察資料如何進入前 k 名並組成提示詞。</p>
@@ -497,50 +744,13 @@ y = Generate(x, Z)        // 以 x 與 Z 為條件生成回答</div>
           <ol id="algoAll"></ol>
         </details>
       </div>
-
-      <div class="block">
-        <h3>檢索核心程式（完整版）</h3>
-        <p>去除視覺化後的檢索核心如下。實際系統中只有 <code>embed</code> 與 <code>llm</code> 需要模型，其餘都是本課介紹過的資料結構與演算法。</p>
-        <pre class="code">#include &lt;bits/stdc++.h&gt;
-using namespace std;
-typedef pair&lt;double,int&gt; P;                  <i>// (分數, 文件編號)</i>
-const double THRESHOLD = 0.30;               <i>// 最高分低於門檻就不回答</i>
-
-double cosine(const vector&lt;double&gt;&amp; a, const vector&lt;double&gt;&amp; b) {
-    double dot = 0, na = 0, nb = 0;
-    for (size_t i = 0; i &lt; a.size(); i++) {
-        dot += a[i] * b[i];                  <i>// 對應的格子相乘再加總</i>
-        na += a[i] * a[i];
-        nb += b[i] * b[i];
-    }
-    if (na == 0 || nb == 0) return 0;        <i>// 全部是 0 的向量沒有方向</i>
-    return dot / (sqrt(na) * sqrt(nb));
-}
-
-vector&lt;P&gt; retrieve(const vector&lt;double&gt;&amp; q, const vector&lt;vector&lt;double&gt;&gt;&amp; docs, int k) {
-    priority_queue&lt;P, vector&lt;P&gt;, greater&lt;P&gt;&gt; pq;   <i>// 最小堆積：堆頂是目前第 k 名</i>
-    for (int i = 0; i &lt; (int)docs.size(); i++) {
-        double s = cosine(q, docs[i]);
-        if ((int)pq.size() &lt; k) pq.push({s, i});     <i>// 還沒滿，直接放</i>
-        else if (s &gt; pq.top().first) {               <i>// 比第 k 名高，才換掉它</i>
-            pq.pop();
-            pq.push({s, i});
-        }
-    }
-    vector&lt;P&gt; top;
-    while (!pq.empty()) { top.push_back(pq.top()); pq.pop(); }
-    reverse(top.begin(), top.end());         <i>// 改成由高到低</i>
-    return top;
-}</pre>
-        <p>遊戲頁面其餘的程式碼，都用於呈現上述過程。</p>
-      </div>
     </div>
   </section>
 
-  <!-- ============ 03 原理 ============ -->
+  <!-- ============ 04 原理 ============ -->
   <section class="sec" id="s3">
     <div class="sec-head">
-      <span class="sec-num">03</span>
+      <span class="sec-num">04</span>
       <div>
         <h2>原理與系統設計</h2>
         <p class="sub">依資料流順序說明各環節的方法、取捨與資料結構，最後討論評估、失敗診斷與安全。</p>
@@ -577,47 +787,7 @@ vector&lt;P&gt; retrieve(const vector&lt;double&gt;&amp; q, const vector&lt;vect
           <div class="arrow"></div>
           <div class="node" data-k="data">生成並附上引用</div>
         </div>
-        <div class="callout"><span class="tag">本關範圍</span><span class="txt">遊戲實作了計算向量、線性掃描、最小堆積、門檻與組提示詞。切塊、權限過濾、稀疏檢索、重排序與真實模型，則由本節說明。</span></div>
-      </div>
-
-      <div class="block">
-        <h3>切塊策略</h3>
-        <p>chunk 是檢索的最小單位。太大時向量會混合多個主題，且占用較多上下文；太小時則失去前後文，規定的條件與結論可能被切開。</p>
-        <div class="tablewrap"><table>
-          <thead><tr><th>策略</th><th>作法</th><th>優點</th><th>缺點</th><th>適用資料</th></tr></thead>
-          <tbody>
-            <tr><td><b>固定長度</b></td><td>每 N 個 token 切一段</td><td>實作簡單、大小一致</td><td>可能切斷語句</td><td>結構鬆散的長文</td></tr>
-            <tr><td><b>固定長度＋重疊</b></td><td>相鄰塊共用部分內容</td><td>降低邊界資訊遺失</td><td>增加儲存量與重複內容</td><td>一般文件</td></tr>
-            <tr><td><b>依文件結構</b></td><td>依章節、條文、段落切分</td><td>語意單位完整</td><td>需要解析結構，長度不一</td><td>法規、手冊</td></tr>
-            <tr><td><b>依程式結構</b></td><td>依函式、類別切分</td><td>保留可理解的程式單位</td><td>每種語言都需要解析器</td><td>程式碼</td></tr>
-            <tr><td><b>父子塊</b></td><td>以小塊檢索，回傳所屬大塊</td><td>兼顧檢索精度與上下文</td><td>索引與對應關係較複雜</td><td>長篇技術文件</td></tr>
-          </tbody>
-        </table></div>
-        <div class="fml">切塊大小 s、重疊 o，每次前進 s − o 個 token：
-儲存量約增為 s / (s − o) 倍
-例：s = 500、o = 100 → 500 / 400 = 1.25 倍</div>
-        <div class="callout" data-k="key"><span class="tag">中繼資料</span><span class="txt">每個 chunk 應同時保存來源、章節、版本、生效日與存取權限。這些欄位支援引用、過濾舊版資料與權限控管，是正式系統不可省略的部分。</span></div>
-      </div>
-
-      <div class="block">
-        <h3>相似度計算</h3>
-        <div class="fml">cos(q, d) = (q · d) / (‖q‖ × ‖d‖)</div>
-        <p>以第 1 關實際數值驗算。問題「餐廳幾點開放？」的向量 q 命中「吃 1、時間 2」；D1 命中「吃 4、時間 1」；D9 命中「時間 1、運動 1、證件 1」。</p>
-        <div class="tablewrap"><table>
-          <thead><tr><th>步驟</th><th class="mono">D1</th><th class="mono">D9</th></tr></thead>
-          <tbody>
-            <tr><td>內積 q · d</td><td class="mono">1×4 + 2×1 = 6</td><td class="mono">2×1 = 2</td></tr>
-            <tr><td>長度 ‖q‖</td><td class="mono">√(1² + 2²) = √5</td><td class="mono">√5</td></tr>
-            <tr><td>長度 ‖d‖</td><td class="mono">√(4² + 1²) = √17</td><td class="mono">√(1² + 1² + 1²) = √3</td></tr>
-            <tr><td>相似度</td><td class="mono">6 ÷ √85 ≈ 0.651</td><td class="mono">2 ÷ √15 ≈ 0.516</td></tr>
-          </tbody>
-        </table></div>
-        <ul class="bullets">
-          <li><b>為何除以長度</b> —— 內積會隨向量長度增加。正規化後，長文件不會僅因詞彙多而得到高分。</li>
-          <li><b>預先正規化</b> —— 若向量已先轉為單位長度，餘弦相似度等於內積，查詢時可省去長度計算。</li>
-          <li><b>向量空間不可混用</b> —— 查詢與文件必須使用同一個 embedding 模型。更換模型時，整個知識庫都要重新計算向量。</li>
-          <li><b>手做與真實向量的差異</b> —— 本關每一維都有明確主題；真實 embedding 常有數百至數千維，單一維度通常沒有可直接解讀的意義。</li>
-        </ul>
+        <div class="callout"><span class="tag">本關範圍</span><span class="txt">遊戲實作了計算向量、線性掃描、最小堆積、門檻與組提示詞。切塊的原理見 02；權限過濾、稀疏檢索、重排序與真實模型，則由本節說明。</span></div>
       </div>
 
       <div class="block">
@@ -656,7 +826,7 @@ B：1/62 + 1/61 ≈ 0.03252   → 第 1 名
 A：1/61 + 1/63 ≈ 0.03227   → 第 2 名
 D：1/62        ≈ 0.01613   → 第 3 名
 C：1/63        ≈ 0.01587   → 第 4 名</div>
-        <p>B 在兩份排名中都靠前，因此超過只在 BM25 排第一的 A。融合會獎勵被多種方法同時認可的文件。實作見 04。</p>
+        <p>B 在兩份排名中都靠前，因此超過只在 BM25 排第一的 A。融合會獎勵被多種方法同時認可的文件。實作見 05。</p>
       </div>
 
       <div class="block">
@@ -818,16 +988,53 @@ C：1/63        ≈ 0.01587   → 第 4 名</div>
     </div>
   </section>
 
-  <!-- ============ 04 程式 ============ -->
+  <!-- ============ 05 程式 ============ -->
   <section class="sec" id="s4">
     <div class="sec-head">
-      <span class="sec-num">04</span>
+      <span class="sec-num">05</span>
       <div>
         <h2>程式架構與說明</h2>
         <p class="sub">說明程式的流程與分工，並對照教學版與正式系統的差異。</p>
       </div>
     </div>
     <div class="sec-body">
+
+      <div class="block">
+        <h3>檢索核心程式（完整版）</h3>
+        <p>去除視覺化後的檢索核心如下。實際系統中只有 <code>embed</code> 與 <code>llm</code> 需要模型，其餘都是本課介紹過的資料結構與演算法。</p>
+        <pre class="code">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+typedef pair&lt;double,int&gt; P;                  <i>// (分數, 文件編號)</i>
+const double THRESHOLD = 0.30;               <i>// 最高分低於門檻就不回答</i>
+
+double cosine(const vector&lt;double&gt;&amp; a, const vector&lt;double&gt;&amp; b) {
+    double dot = 0, na = 0, nb = 0;
+    for (size_t i = 0; i &lt; a.size(); i++) {
+        dot += a[i] * b[i];                  <i>// 對應的格子相乘再加總</i>
+        na += a[i] * a[i];
+        nb += b[i] * b[i];
+    }
+    if (na == 0 || nb == 0) return 0;        <i>// 全部是 0 的向量沒有方向</i>
+    return dot / (sqrt(na) * sqrt(nb));
+}
+
+vector&lt;P&gt; retrieve(const vector&lt;double&gt;&amp; q, const vector&lt;vector&lt;double&gt;&gt;&amp; docs, int k) {
+    priority_queue&lt;P, vector&lt;P&gt;, greater&lt;P&gt;&gt; pq;   <i>// 最小堆積：堆頂是目前第 k 名</i>
+    for (int i = 0; i &lt; (int)docs.size(); i++) {
+        double s = cosine(q, docs[i]);
+        if ((int)pq.size() &lt; k) pq.push({s, i});     <i>// 還沒滿，直接放</i>
+        else if (s &gt; pq.top().first) {               <i>// 比第 k 名高，才換掉它</i>
+            pq.pop();
+            pq.push({s, i});
+        }
+    }
+    vector&lt;P&gt; top;
+    while (!pq.empty()) { top.push_back(pq.top()); pq.pop(); }
+    reverse(top.begin(), top.end());         <i>// 改成由高到低</i>
+    return top;
+}</pre>
+        <p>遊戲頁面其餘的程式碼，都用於呈現上述過程。</p>
+      </div>
 
       <div class="block">
         <h3>整體設計：先算完，再播放</h3>
@@ -918,10 +1125,10 @@ vector&lt;pair&lt;double,int&gt;&gt; rrf(const vector&lt;vector&lt;int&gt;&gt;&a
     </div>
   </section>
 
-  <!-- ============ 05 應用 ============ -->
+  <!-- ============ 06 應用 ============ -->
   <section class="sec" id="s5">
     <div class="sec-head">
-      <span class="sec-num">05</span>
+      <span class="sec-num">06</span>
       <div>
         <h2>應用案例</h2>
         <p class="sub">比較不同領域的資料特性與設計重點，再以三個案例說明完整的設計過程。</p>
@@ -1026,7 +1233,7 @@ vector&lt;pair&lt;double,int&gt;&gt; rrf(const vector&lt;vector&lt;int&gt;&gt;&a
 
   <section class="sec" id="s6">
     <div class="sec-head">
-      <span class="sec-num">06</span>
+      <span class="sec-num">07</span>
       <div>
         <h2>綜合評量</h2>
         <p class="sub">共三大題，總分 100 分。請先自行作答，再展開參考答案對照。</p>
@@ -1068,7 +1275,7 @@ vector&lt;pair&lt;double,int&gt;&gt; rrf(const vector&lt;vector&lt;int&gt;&gt;&a
               <tr><td><b>最終回答</b></td><td>回傳答案與引用來源，使用者可回到原文核對。</td></tr>
             </tbody>
           </table></div>
-          <p>每月更新時，文件在離線階段重新解析、切塊、計算向量並寫入資料庫。此流程與線上查詢分開，完整說明見 03。</p>
+          <p>每月更新時，文件在離線階段重新解析、切塊、計算向量並寫入資料庫。此流程與線上查詢分開，完整說明見 04。</p>
         </div></details></div>
 
         <h4>2.（15 分）技術選型抉擇</h4>
@@ -1202,6 +1409,9 @@ Chunk 3：第 801 ～ 1300
         <h3>參考文獻</h3>
         <ol class="refs">
           <li>Lewis, P., et al. (2020). Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks. <i>NeurIPS</i>.</li>
+          <li>Vaswani, A., et al. (2017). Attention Is All You Need. <i>NeurIPS</i>.</li>
+          <li>Reimers, N., &amp; Gurevych, I. (2019). Sentence-BERT: Sentence Embeddings Using Siamese BERT-Networks. <i>EMNLP</i>.</li>
+          <li>Karpukhin, V., et al. (2020). Dense Passage Retrieval for Open-Domain Question Answering. <i>EMNLP</i>.</li>
           <li>Robertson, S., &amp; Zaragoza, H. (2009). The Probabilistic Relevance Framework: BM25 and Beyond. <i>Foundations and Trends in Information Retrieval</i>.</li>
           <li>Cormack, G. V., Clarke, C. L. A., &amp; Büttcher, S. (2009). Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods. <i>SIGIR</i>, 758–759.</li>
           <li>Malkov, Y. A., &amp; Yashunin, D. A. (2020). Efficient and Robust Approximate Nearest Neighbor Search Using Hierarchical Navigable Small World Graphs. <i>IEEE TPAMI</i>, 42(4), 824–836.</li>
@@ -1432,11 +1642,11 @@ Chunk 3：第 801 ～ 1300
       steps.push(st);
     }
 
-    put({kind:"start", title:"問題進來了", line:0, msg:"問題是「" + esc(lv.q) + "」。這裡有 10 段文件，我們要從中挑出最相關的 " + k + " 段。"});
+    put({kind:"start", title:"問題進來了", line:0, msg:"問題是「" + esc(lv.q) + "」。系統不會拿這句話到文件裡找關鍵字，而是先把問題轉成向量，再和 10 段文件事先算好的向量比對，挑出最相關的 " + k + " 段。這 10 段是事先<a href=\"#k-chunk\">切好的文件塊</a>。"});
 
     var hits = AXES.map(function(a, i){ return qv[i] ? a.k + " " + qv[i] : ""; }).filter(Boolean).join("、");
     put({kind:"embed", title:"把問題變成向量", line:1, qv:qv, quiz:topAxisQuiz(qv),
-         msg: hits ? "問題命中了這些主題：<b>" + hits + "</b>。這 8 個數字就是問題的向量。"
+         msg: hits ? "問題命中了這些主題：<b>" + hits + "</b>。這 8 個數字就是問題的向量，接下來比對的是數字，不是文字。<a href=\"#k-emb\">Embedding 的原理</a>"
                    : "問題一個主題都沒命中，向量全部是 0。全部是 0 的向量沒有方向，和誰的相似度都是 0。"});
 
     for(var i = 0; i < n; i++){
@@ -1448,7 +1658,7 @@ Chunk 3：第 801 ～ 1300
                 opts:[{t:"進得了，換掉堆頂", v:1},{t:"進不了，直接淘汰", v:0}], ans:wins ? 1 : 0};
       }
       scores[i] = s; cnt++; cur = i;
-      var head = did(i) + " 的相似度是 <b>" + f2(s) + "</b>，字面相同的兩字詞有 " + overlap(lv.q, DOCS[i]) + " 個。";
+      var head = did(i) + " 的向量是 [" + dvec[i].join(", ") + "]，和問題向量的相似度是 <b>" + f2(s) + "</b>。兩者字面相同的兩字詞有 " + overlap(lv.q, DOCS[i]) + " 個，但這不影響分數。" + (i === 0 ? '<a href="#k-cos">相似度怎麼算</a>。' : "");
       if(!full){
         heapPush(heap, {s:s, i:i});
         put({kind:"push", title:"堆積還沒滿，直接放", line:5, cur:i, qv:qv, label:did(i) + " " + f2(s), quiz:quiz,
