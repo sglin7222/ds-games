@@ -83,6 +83,104 @@
 [id^="k-"]{scroll-margin-top:72px}
 .refs{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink-soft)}
 
+/* ===== 教學層級：字級與色彩依教學重要性分層 =====
+   橘＝必懂與定義、綠＝與遊戲的對應、紅＝易錯與限制、灰＝延伸。
+   以下數值會再乘上「本頁放大字級」的 zoom。 */
+/* 章節與標題 */
+.hero .lede{font-size:16.5px;color:var(--ink);max-width:44em}
+.sec{padding:44px 0}
+.sec-num{font-size:15px;margin-top:6px;background:var(--accent);color:var(--surface)}
+.sec-head h2{font-size:clamp(23px,3.4vw,30px)}
+.sec-head .sub{font-size:14.5px;color:var(--ink-soft);margin-top:4px}
+.block{gap:12px}
+.block h3{font-size:19px;line-height:1.4}
+.block h4{font-size:16px;font-weight:800;margin-top:12px}
+
+/* 內文：教學主體一律用深色，並限制行長 */
+.block p,.steps li,.bullets li{font-size:15px;line-height:1.8;color:var(--ink)}
+.block>ul:not([class]){margin:0;padding-left:22px;line-height:1.8}
+.block>p,.block>ul,.block>ol,.deep>p,.fig figcaption{max-width:44em}
+.steps li::before{top:4px}
+.bullets li::before{top:11px}
+.steps li b,.bullets li b{font-weight:800}
+.bullets li.minor,.bullets li.minor b{font-size:14px;color:var(--ink-soft);font-weight:400}
+.bullets li.minor b{font-weight:700}
+
+/* 必懂：標示、較大的標題與導言 */
+.block[data-lv="core"]{border-left:4px solid var(--accent);box-shadow:var(--shadow)}
+.block[data-lv="core"]>h3{font-size:21px}
+.block[data-lv="core"]>h3::after,.block[data-lv="deep"]>h3::after{
+  display:inline-block;margin-left:10px;padding:1px 8px;border-radius:5px;
+  font-size:12px;font-weight:700;letter-spacing:.06em;vertical-align:3px}
+.block[data-lv="core"]>h3::after{content:"必懂";background:var(--accent);color:var(--surface)}
+.block[data-lv="core"]>h3+p{font-size:16px}
+.hl{font-weight:700;color:var(--ink);background:linear-gradient(transparent 58%,var(--accent-soft) 58%);
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+.defbox .defline{font-size:19px}
+.defbox .deftag{font-size:11.5px}
+.defbox p{font-size:15px;color:var(--ink)}
+
+/* 延伸：退後一層，字較小、顏色較淡 */
+.block[data-lv="deep"],.block[data-lv="ref"]{background:transparent;border-style:dashed;border-color:var(--line)}
+.block[data-lv="deep"]>h3,.block[data-lv="ref"]>h3{font-size:16.5px;color:var(--ink-soft)}
+.block[data-lv="deep"]>h3::after{content:"延伸";background:var(--surface-2);color:var(--ink-soft)}
+.block[data-lv="deep"] p,.block[data-lv="deep"] li{font-size:14px;color:var(--ink-soft)}
+.block[data-lv="deep"] li b{color:var(--ink-soft)}
+.block[data-lv="deep"] pre.code,.deep .fml{font-size:12.5px}
+.deep{display:flex;flex-direction:column;gap:10px;padding:12px 16px 14px;margin-top:4px;
+  border:1px dashed var(--line);border-radius:var(--r)}
+.deep::before{content:"延伸 · 初讀可略過";font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--ink-soft)}
+.deep h4{font-size:14.5px;font-weight:700;color:var(--ink-soft);margin-top:2px}
+.deep p{font-size:14px;color:var(--ink-soft)}
+
+/* 公式、表格、提示框 */
+.fml{font-size:14px}
+.fml.key{font-size:16px;font-weight:700;background:var(--accent-soft);border-left:3px solid var(--accent);border-radius:0 8px 8px 0}
+table{font-size:14.5px}
+thead th{font-family:var(--font-sans);font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--ink-soft);text-transform:none}
+th,td{padding:9px 12px;line-height:1.65}
+td b{font-weight:800}
+.callout .txt{font-size:14.5px;line-height:1.75;color:var(--ink)}
+.callout .tag{font-family:var(--font-sans);font-size:12px;letter-spacing:.06em;margin-top:2px;align-self:flex-start}
+.term .tn{font-size:16px}
+.term .tn small{font-size:12px;color:var(--ink-soft)}
+.term .td{font-size:14.5px;color:var(--ink)}
+.term .ta{font-size:13.5px;color:var(--ink-soft)}
+.term .ta::before{content:"本關　";color:var(--jade)}
+.fig figcaption{font-size:14px;color:var(--ink)}
+.arch .node{font-size:14.5px}
+.arch .node small{font-family:var(--font-sans);font-size:12.5px;color:var(--ink-soft);letter-spacing:0}
+.check summary{font-size:15px}
+.check .ans{font-size:15px;line-height:1.8;color:var(--ink)}
+.refs{font-size:13px}
+
+/* 程式：註解是教學重點，用綠色和程式碼區分 */
+pre.code{font-size:13px;color:var(--ink)}
+pre.code i{color:color-mix(in srgb,var(--jade) 85%,var(--ink))}
+
+/* 遊戲：逐步說明最重要，歷程與標籤退後 */
+.vlabel{font-family:var(--font-sans);font-size:12px;letter-spacing:.06em;color:var(--ink-soft);text-transform:none}
+.panel-title{font-family:var(--font-sans);font-size:13px;letter-spacing:.06em;color:var(--ink-soft)}
+.panel-note{color:var(--ink-soft)}
+.bar-label{font-family:var(--font-sans);font-size:12.5px;letter-spacing:.06em;color:var(--ink-soft)}
+.qtext{font-size:18.5px}
+.drow{font-size:14.5px}
+.hint{font-size:13.5px}
+.promptbox{font-size:13px}
+.rans{font-size:15px}
+.note-sim{font-size:12.5px;color:var(--ink-soft)}
+.say-title{font-size:17px;font-weight:800}
+.say-text{font-size:15px;line-height:1.7;color:var(--ink)}
+.algo-doc{font-size:14px}
+.algo-all li .doc{font-size:13.5px}
+.stat .k{font-family:var(--font-sans);font-size:11.5px;letter-spacing:.04em;color:var(--ink-soft);text-transform:none}
+
+/* 閱讀指引 */
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font-size:13.5px;color:var(--ink-soft)}
+.legend b{color:var(--ink)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:12px;height:12px;border-radius:3px;flex:0 0 auto}
+
 /* 本頁放大字級 */
 .hero,.sec-head,.sec-body{zoom:1.2}
 @media (max-width:600px){.hero,.sec-head,.sec-body{zoom:1.08}}
@@ -120,6 +218,13 @@
       <div class="fact"><span>空間</span><b>O(N·d)</b></div>
       <div class="fact"><span>先備知識</span><b>13 堆積、16 雜湊表</b></div>
     </div>
+    <div class="legend" aria-label="閱讀指引">
+      <b>閱讀指引</b>
+      <span><i style="background:var(--accent)"></i>橘色：必懂的定義與觀念</span>
+      <span><i style="background:var(--jade)"></i>綠色：與遊戲的對應</span>
+      <span><i style="background:var(--alarm)"></i>紅色：易錯與限制</span>
+      <span><i style="background:var(--ink-faint)"></i>灰色虛線：延伸內容，初讀可略過</span>
+    </div>
   </header>
 
   <!-- ============ 00 定義 ============ -->
@@ -132,7 +237,7 @@
       </div>
     </div>
     <div class="sec-body">
-      <div class="block">
+      <div class="block" data-lv="core">
         <h3>外部知識庫</h3>
         <div class="defbox">
           <span class="deftag">DEFINITION · 定義</span>
@@ -150,18 +255,18 @@
         </table></div>
         <div class="callout" data-k="key"><span class="tag">區別</span><span class="txt">知識庫指資料的內容，向量資料庫則是存放與檢索向量的工具。知識庫也可以存放在關聯式資料庫或搜尋引擎中。</span></div>
       </div>
-      <div class="block">
+      <div class="block" data-lv="core">
         <h3>RAG 的定義</h3>
         <div class="defbox">
           <span class="deftag">DEFINITION · 定義</span>
           <div class="defline">RAG（Retrieval-Augmented Generation，檢索增強生成）是結合<em>外部知識檢索</em>與<em>語言模型生成</em>的架構：系統先依查詢從知識庫取回相關段落，再以這些段落為依據生成回答。</div>
           <p>此架構由 Lewis 等人於 2020 年提出。模型參數中的知識稱為參數化記憶（parametric memory），外部知識庫稱為非參數化記憶（non-parametric memory）。前者須重新訓練才能更新，後者只需更新資料。</p>
         </div>
-        <div class="fml">給定查詢 x 與知識庫 C：
+        <div class="fml key">給定查詢 x 與知識庫 C：
 Z = Retrieve(x, C, k)     // 取回最相關的 k 個段落
 y = Generate(x, Z)        // 以 x 與 Z 為條件生成回答</div>
       </div>
-      <div class="block">
+      <div class="block" data-lv="core">
         <h3>為什麼需要 RAG</h3>
         <div class="tablewrap"><table>
           <thead><tr><th>語言模型的限制</th><th>具體情境</th><th>RAG 的處理方式</th></tr></thead>
@@ -172,7 +277,7 @@ y = Generate(x, Z)        // 以 x 與 Z 為條件生成回答</div>
             <tr><td><b>回答難以查證</b></td><td>使用者無從判斷答案的來源</td><td>回答附上段落編號，可回到原文核對</td></tr>
           </tbody>
         </table></div>
-        <div class="callout" data-k="key"><span class="tag">真實案例</span><span class="txt">2023 年美國 <i>Mata v. Avianca</i> 案中，律師提交的書狀引用了 ChatGPT 編造的判例，遭法院裁罰 5,000 美元。在高風險領域，答案能否回溯到原始資料，與答案本身同樣重要。</span></div>
+        <div class="callout"><span class="tag">真實案例</span><span class="txt">2023 年美國 <i>Mata v. Avianca</i> 案中，律師提交的書狀引用了 ChatGPT 編造的判例，遭法院裁罰 5,000 美元。在高風險領域，答案能否回溯到原始資料，與答案本身同樣重要。</span></div>
       </div>
       <div class="block">
         <h3>核心術語</h3>
@@ -281,9 +386,9 @@ y = Generate(x, Z)        // 以 x 與 Z 為條件生成回答</div>
           </tbody>
         </table></div>
       </div>
-      <div class="block">
+      <div class="block" data-lv="core">
         <h3>檢索如何運作：比對向量，不是搜尋關鍵字</h3>
-        <p>RAG 的檢索不是拿問題的文字到文件裡逐字尋找。查詢時比對的是兩串數字，文件的文字要到最後一步才取回。embedding 模型與餘弦相似度的原理見 02。</p>
+        <p>RAG 的檢索不是拿問題的文字到文件裡逐字尋找。<b class="hl">查詢時比對的是兩串數字，文件的文字要到最後一步才取回。</b>embedding 模型與餘弦相似度的原理見 02。</p>
         <div class="arch">
           <div class="node" data-k="in">問題文字</div>
           <div class="arrow"></div>
@@ -309,7 +414,7 @@ y = Generate(x, Z)        // 以 x 與 Z 為條件生成回答</div>
             <tr><td><b>「肚子餓了，中午哪裡可以吃便當？」</b></td><td>D1 沒有相同的兩字詞，不易找到</td><td>第 2 關中 D1 得分 0.97，排名第一</td></tr>
           </tbody>
         </table></div>
-        <div class="callout"><span class="tag">本關簡化</span><span class="txt">真實的 embedding 由神經網路依上下文算出，不需要詞表，每一維也沒有可直接解讀的意義。本關為了讓每個數字都看得懂，改用同義詞表手動產生向量，所以「產生向量」這一步確實是在比對詞彙，這是教學上的簡化。之後的相似度計算、前 k 名與門檻，則與真實系統相同。</span></div>
+        <div class="callout" data-k="ok"><span class="tag">本關簡化</span><span class="txt">真實的 embedding 由神經網路依上下文算出，不需要詞表，每一維也沒有可直接解讀的意義。本關為了讓每個數字都看得懂，改用同義詞表手動產生向量，所以「產生向量」這一步確實是在比對詞彙，這是教學上的簡化。之後的相似度計算、前 k 名與門檻，則與真實系統相同。</span></div>
       </div>
       <div class="block">
         <h3>觀念檢核</h3>
@@ -373,7 +478,7 @@ y = Generate(x, Z)        // 以 x 與 Z 為條件生成回答</div>
             <li>系統隱藏結果，由學習者判斷主要主題、能否進入前 k 名，以及應回答或拒答。</li>
             <li>答對得分，連續答對有加分；答錯時顯示說明。</li>
           </ol>
-          <div class="callout" data-k="key">
+          <div class="callout" data-k="ok">
             <span class="tag">操作</span>
             <span class="txt">鍵盤 <b>→</b> 下一步、<b>←</b> 上一步、<b>空白鍵</b> 播放／暫停。</span>
           </div>
@@ -420,9 +525,9 @@ y = Generate(x, Z)        // 以 x 與 Z 為條件生成回答</div>
         </table></div>
       </div>
 
-      <div class="block">
+      <div class="block" data-lv="core">
         <h3 id="k-chunk">步驟一：切塊（遊戲開始前已完成）</h3>
-        <p>chunk 是檢索的最小單位。太大時向量會混合多個主題，且占用較多上下文；太小時則失去前後文，規定的條件與結論可能被切開。</p>
+        <p><b class="hl">chunk 是檢索的最小單位。</b>太大時向量會混合多個主題，且占用較多上下文；太小時則失去前後文，規定的條件與結論可能被切開。</p>
         <h4>為什麼要切塊</h4>
         <ul class="bullets">
           <li><b>一個向量只能代表有限的語意</b> —— 整份文件壓成一個向量，多個主題會互相平均，哪個主題都不明顯。</li>
@@ -476,12 +581,12 @@ chunk 數量 = ⌈99,900 / 400⌉ = 250
 儲存量 = 500 / 400 = 1.25 倍</div>
         <p>s 沒有通用的最佳值。實務上常從數百個 token 試起，再以測試題比較不同設定的 Recall@k，也就是「應取回的段落有多少被取回」。</p>
         <div class="callout" data-k="key"><span class="tag">中繼資料</span><span class="txt">每個 chunk 應同時保存來源、章節、版本、生效日與存取權限。這些欄位支援引用、過濾舊版資料與權限控管，是正式系統不可省略的部分。</span></div>
-        <div class="callout"><span class="tag">本關對應</span><span class="txt">遊戲裡的 10 段文件就是切好的 chunk，編號 D1 到 D10，所以遊戲一開始就已經過這一步。</span></div>
+        <div class="callout" data-k="ok"><span class="tag">本關對應</span><span class="txt">遊戲裡的 10 段文件就是切好的 chunk，編號 D1 到 D10，所以遊戲一開始就已經過這一步。</span></div>
       </div>
 
-      <div class="block">
+      <div class="block" data-lv="core">
         <h3 id="k-emb">步驟二：Embedding（文字變成向量）</h3>
-        <p>embedding 模型是一個函式 f，將一段文字對應到 d 維的實數向量。它的目標不是記住文字，而是讓意思相近的文字得到方向相近的向量。</p>
+        <p>embedding 模型是一個函式 f，將一段文字對應到 d 維的實數向量。它的目標不是記住文字，而是<b class="hl">讓意思相近的文字得到方向相近的向量</b>。</p>
         <div class="fml">f(文字) → v，v 是 d 個實數組成的向量
 f("餐廳幾點開") → [0.12, −0.48, 0.03, …]   // 數值僅為示意</div>
         <p>每個 chunk 在建立知識庫時轉換一次，存入索引；使用者提問時，問題再以同一個模型轉換一次。遊戲中「把問題變成向量」就是後者。</p>
@@ -503,6 +608,7 @@ f("餐廳幾點開") → [0.12, −0.48, 0.03, …]   // 數值僅為示意</div
           <li><b>池化（pooling）。</b>將所有 token 的向量合併成一個向量，常見作法是取平均，或取特殊 token 的向量。</li>
           <li><b>正規化。</b>許多系統會將向量調整為長度 1，方便後續比較。</li>
         </ol>
+        <div class="deep">
         <h4>自注意力：向量如何吸收上下文</h4>
         <div class="fml">Attention(Q, K, V) = softmax(Q Kᵀ / √dₖ) V</div>
         <p>每個 token 產生三個向量：查詢 Q、鍵 K、值 V。某個 token 的 Q 與所有 token 的 K 計算內積，得到應該關注誰的權重，再以權重對 V 加權平均，作為新的向量。在「蘋果發表新手機」中，「蘋果」會給「手機」較高的權重，向量因此偏向公司的意思（Vaswani 等人，2017）。這裡的內積，與後面相似度計算用的是同一種運算。</p>
@@ -511,12 +617,14 @@ f("餐廳幾點開") → [0.12, −0.48, 0.03, …]   // 數值僅為示意</div
 平均池化：((1+0+1)/3, (0+1+1)/3) ≈ (0.67, 0.67)
 長度：√(0.67² + 0.67²) ≈ 0.94
 正規化：(0.67/0.94, 0.67/0.94) ≈ (0.71, 0.71)，長度為 1</div>
+        </div>
         <h4>為何意思相近的文字會靠近</h4>
         <p>向量的位置不是人工指定，而是訓練出來的。常見作法是對比學習（contrastive learning），以大量相關的文字配對訓練，例如問題與含有答案的段落（Reimers &amp; Gurevych，2019；Karpukhin 等人，2020）。</p>
         <ul class="bullets">
           <li><b>正例</b> —— 問題與對應的段落，訓練時拉近兩者的向量。</li>
           <li><b>負例</b> —— 問題與無關的段落，例如同一批資料中其他問題的段落，訓練時將兩者推遠。</li>
         </ul>
+        <div class="deep">
         <div class="fml">損失 = −log( exp(sim(q, p⁺) / τ) ÷ Σⱼ exp(sim(q, pⱼ) / τ) )
 q：問題　p⁺：正確段落　pⱼ：正確段落與所有負例
 sim：相似度　τ：溫度，控制分數差距被放大的程度</div>
@@ -525,6 +633,7 @@ sim：相似度　τ：溫度，控制分數差距被放大的程度</div>
   正確段落的機率 = e³ ÷ (e³ + e⁸ + e¹) ≈ 0.007，損失 ≈ 5.0
 訓練後正確段落 0.8，另兩段 0.3、0.1
   正確段落的機率 = e⁸ ÷ (e⁸ + e³ + e¹) ≈ 0.992，損失 ≈ 0.008</div>
+        </div>
         <p>訓練時不斷調整模型參數，使損失變小，也就是讓正確段落的相似度明顯高於其他段落。經過大量配對後，「肚子餓」與「用餐」這類常對應到相同內容的說法，向量就會互相靠近。沒有人規定第幾維代表什麼，因此單一維度通常無法解讀。</p>
         <h4>使用上的限制</h4>
         <ul class="bullets">
@@ -534,25 +643,26 @@ sim：相似度　τ：溫度，控制分數差距被放大的程度</div>
           <li><b>要配合資料的語言</b> —— 中文資料應選擇以中文或多語資料訓練的模型。</li>
           <li><b>維度是成本取捨</b> —— 維度增加時，儲存量與比對時間 O(N·d) 都隨 d 成比例上升。</li>
         </ul>
-        <div class="callout"><span class="tag">本關對應</span><span class="txt">遊戲以 8 個主題的同義詞表代替上述模型，每一格都看得懂，但只認得詞表內的詞。真實模型會依上下文判斷，不需要詞表。</span></div>
+        <div class="callout" data-k="ok"><span class="tag">本關對應</span><span class="txt">遊戲以 8 個主題的同義詞表代替上述模型，每一格都看得懂，但只認得詞表內的詞。真實模型會依上下文判斷，不需要詞表。</span></div>
       </div>
 
-      <div class="block">
+      <div class="block" data-lv="core">
         <h3 id="k-cos">步驟三：餘弦相似度（比對兩個向量）</h3>
         <p>取得問題向量後，系統逐一與每個文件向量計算相似度。遊戲中逐段顯示的分數就來自這個公式。</p>
-        <div class="fml">cos(q, d) = (q · d) / (‖q‖ × ‖d‖)
+        <div class="fml key">cos(q, d) = (q · d) / (‖q‖ × ‖d‖)
 q · d = q₁d₁ + q₂d₂ + … + qₙdₙ      // 內積：對應的格子相乘再加總
 ‖q‖ = √(q₁² + q₂² + … + qₙ²)        // 長度</div>
         <h4>幾何意義</h4>
-        <p>每個向量都可視為從原點出發的箭頭。內積與兩向量的夾角 θ 有以下關係，移項後就得到上面的公式。因此餘弦相似度比較的是箭頭的方向，也就是夾角的大小。</p>
-        <div class="fml">q · d = ‖q‖ × ‖d‖ × cos θ
-
-推導：q、d 與 q − d 構成三角形，由餘弦定理
+        <p>每個向量都可視為從原點出發的箭頭。內積與兩向量的夾角 θ 有以下關係，移項後就得到上面的公式。因此<b class="hl">餘弦相似度比較的是箭頭的方向，也就是夾角的大小</b>。</p>
+        <div class="fml">q · d = ‖q‖ × ‖d‖ × cos θ</div>
+        <div class="deep">
+        <div class="fml">推導：q、d 與 q − d 構成三角形，由餘弦定理
   ‖q − d‖² = ‖q‖² + ‖d‖² − 2‖q‖‖d‖ cos θ
 另將左式展開
   ‖q − d‖² = ‖q‖² + ‖d‖² − 2(q · d)
 比較兩式，得 q · d = ‖q‖‖d‖ cos θ</div>
         <p>由柯西不等式 |q · d| ≤ ‖q‖‖d‖，這個比值一定落在 −1 到 1 之間，所以不同文件的分數可以放在同一個尺度上比較。</p>
+        </div>
         <figure class="fig" style="max-width:340px;margin:10px auto">
           <svg viewBox="0 0 260 190" role="img" aria-label="問題向量 q 與文件向量 D1 的夾角約 49 度">
             <defs><marker id="cosArrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="context-stroke"/></marker></defs>
@@ -587,13 +697,13 @@ q · d = q₁d₁ + q₂d₂ + … + qₙdₙ      // 內積：對應的格子�
         </table></div>
         <ul class="bullets">
           <li><b>為何除以長度</b> —— 內積會隨向量長度增加。若將 D1 的內容重複一次，向量變為 (8, 2)，內積由 6 變成 12，餘弦相似度則是 12 ÷ (√5 × √68) ≈ 0.651，維持不變。因此長文件不會僅因詞彙多而得到高分。</li>
-          <li><b>預先正規化</b> —— 若向量已先轉為單位長度，餘弦相似度等於內積，查詢時可省去長度計算。例如 q 正規化為 (0.447, 0.894)、D1 為 (0.970, 0.243)，內積 0.447 × 0.970 + 0.894 × 0.243 ≈ 0.651，結果相同。</li>
           <li><b>零向量</b> —— 長度為 0 時分母為 0，公式沒有定義，程式須另外處理。本關直接回傳 0，第 4 關就是這種情況。</li>
-          <li><b>高維度的特性</b> —— 方向隨機的兩個向量，維度越高，夾角越接近 90°。真實模型的分數也常集中在某個範圍，門檻必須以測試資料校正。</li>
-          <li><b>與歐氏距離的關係</b> —— 對單位向量 u、v，‖u − v‖² = 2 − 2 cos θ。距離越小，餘弦相似度越高，兩者的排名相同。</li>
-          <li><b>計算成本</b> —— 每段文件約需 d 次乘加，N 段文件共 O(N·d)，這就是線性掃描的主要成本。</li>
           <li><b>向量空間不可混用</b> —— 查詢與文件必須使用同一個 embedding 模型。更換模型時，整個知識庫都要重新計算向量。</li>
           <li><b>手做與真實向量的差異</b> —— 本關每一維都有明確主題；真實 embedding 常有數百至數千維，單一維度通常沒有可直接解讀的意義。</li>
+          <li><b>計算成本</b> —— 每段文件約需 d 次乘加，N 段文件共 O(N·d)，這就是線性掃描的主要成本。</li>
+          <li class="minor"><b>預先正規化</b> —— 若向量已先轉為單位長度，餘弦相似度等於內積，查詢時可省去長度計算。例如 q 正規化為 (0.447, 0.894)、D1 為 (0.970, 0.243)，內積 0.447 × 0.970 + 0.894 × 0.243 ≈ 0.651，結果相同。</li>
+          <li class="minor"><b>高維度的特性</b> —— 方向隨機的兩個向量，維度越高，夾角越接近 90°。真實模型的分數也常集中在某個範圍，門檻必須以測試資料校正。</li>
+          <li class="minor"><b>與歐氏距離的關係</b> —— 對單位向量 u、v，‖u − v‖² = 2 − 2 cos θ。距離越小，餘弦相似度越高，兩者的排名相同。</li>
         </ul>
         <h4>三種常見的度量</h4>
         <div class="tablewrap"><table>
@@ -762,9 +872,9 @@ q · d = q₁d₁ + q₂d₂ + … + qₙdₙ      // 內積：對應的格子�
     </div>
     <div class="sec-body">
 
-      <div class="block">
+      <div class="block" data-lv="core">
         <h3>系統流程：離線索引與線上查詢</h3>
-        <p>RAG 分為兩條管線。離線索引只在資料異動時執行；線上查詢則在每次提問時執行，直接影響回應延遲。</p>
+        <p>RAG 分為兩條管線。<b class="hl">離線索引只在資料異動時執行；線上查詢則在每次提問時執行</b>，直接影響回應延遲。</p>
         <h4>離線索引（資料更新時執行）</h4>
         <div class="arch">
           <div class="node" data-k="in">原始文件 <small>規定、公告、手冊</small></div>
@@ -791,12 +901,12 @@ q · d = q₁d₁ + q₂d₂ + … + qₙdₙ      // 內積：對應的格子�
           <div class="arrow"></div>
           <div class="node" data-k="data">生成並附上引用</div>
         </div>
-        <div class="callout"><span class="tag">本關範圍</span><span class="txt">遊戲實作了計算向量、線性掃描、最小堆積、門檻與組提示詞。切塊的原理見 02；權限過濾、稀疏檢索、重排序與真實模型，則由本節說明。</span></div>
+        <div class="callout" data-k="ok"><span class="tag">本關範圍</span><span class="txt">遊戲實作了計算向量、線性掃描、最小堆積、門檻與組提示詞。切塊的原理見 02；權限過濾、稀疏檢索、重排序與真實模型，則由本節說明。</span></div>
       </div>
 
-      <div class="block">
+      <div class="block" data-lv="core">
         <h3>前 k 名：最小堆積的分析</h3>
-        <p>目標是保留分數<b>最高</b>的 k 筆，堆頂卻存放其中<b>最低分</b>。新資料只需與目前第 k 名比較，而該筆正是下一個被取代的對象，因此可在 O(1) 時間讀取。</p>
+        <p>目標是保留分數<b>最高</b>的 k 筆，堆頂卻存放其中<b>最低分</b>。<b class="hl">新資料只需與目前第 k 名比較</b>，而該筆正是下一個被取代的對象，因此可在 O(1) 時間讀取。</p>
         <div class="tablewrap"><table>
           <thead><tr><th>方法</th><th class="mono">時間</th><th class="mono">額外空間</th><th>特性</th></tr></thead>
           <tbody>
@@ -833,7 +943,7 @@ C：1/63        ≈ 0.01587   → 第 4 名</div>
         <p>B 在兩份排名中都靠前，因此超過只在 BM25 排第一的 A。融合會獎勵被多種方法同時認可的文件。實作見 05。</p>
       </div>
 
-      <div class="block">
+      <div class="block" data-lv="deep">
         <h3>大規模向量索引</h3>
         <p>線性掃描每次查詢需 O(N·d)。以 N = 10⁶、d = 768 計算，一次查詢約需 7.7 × 10⁸ 次乘加，且資料量持續成長時難以維持低延遲。近似最近鄰（Approximate Nearest Neighbor，ANN）索引以少量準確度換取大幅的速度提升。</p>
         <div class="tablewrap"><table>
@@ -872,7 +982,7 @@ C：1/63        ≈ 0.01587   → 第 4 名</div>
 
       <div class="block">
         <h3>系統評估</h3>
-        <p>檢索與生成要分開評估，否則無法判斷錯誤來自哪一段。下表以本關結果計算檢索指標。</p>
+        <p><b class="hl">檢索與生成要分開評估</b>，否則無法判斷錯誤來自哪一段。下表以本關結果計算檢索指標。</p>
         <div class="tablewrap"><table>
           <thead><tr><th>關卡</th><th>應取回</th><th>實際取回</th><th class="mono">Precision@k</th><th class="mono">Recall@k</th><th>解讀</th></tr></thead>
           <tbody>
@@ -926,7 +1036,7 @@ C：1/63        ≈ 0.01587   → 第 4 名</div>
         </ul>
       </div>
 
-      <div class="block">
+      <div class="block" data-lv="core">
         <h3>RAG、微調與長上下文的選擇</h3>
         <div class="tablewrap"><table>
           <thead><tr><th>比較項目</th><th>RAG</th><th>微調</th><th>長上下文</th></tr></thead>
@@ -942,7 +1052,7 @@ C：1/63        ≈ 0.01587   → 第 4 名</div>
         <p>這些方法可以並用，例如以微調固定輸出格式、以 RAG 提供最新知識，再以長上下文容納較完整的段落。</p>
       </div>
 
-      <div class="block">
+      <div class="block" data-lv="deep">
         <h3>進階架構</h3>
         <ul class="bullets">
           <li><b>查詢改寫</b> —— 將口語或含代名詞的問題改寫為完整查詢，或展開成多個查詢。</li>
@@ -953,7 +1063,7 @@ C：1/63        ≈ 0.01587   → 第 4 名</div>
         </ul>
       </div>
 
-      <div class="block">
+      <div class="block" data-lv="core">
         <h3>RAG 中的資料結構</h3>
         <div class="tablewrap"><table>
           <thead><tr><th>RAG 環節</th><th>資料結構</th><th>對應關卡</th></tr></thead>
@@ -969,7 +1079,7 @@ C：1/63        ≈ 0.01587   → 第 4 名</div>
         </table></div>
       </div>
 
-      <div class="block">
+      <div class="block" data-lv="core">
         <h3>複雜度</h3>
         <ul class="bullets">
           <li><b>時間 O(N·d + N log k)</b> —— N 段文件各計算一次 d 維相似度，每段最多更新一次大小為 k 的堆積。當 d 遠大於 log k 時，相似度計算是主要成本。</li>
@@ -1003,7 +1113,7 @@ C：1/63        ≈ 0.01587   → 第 4 名</div>
     </div>
     <div class="sec-body">
 
-      <div class="block">
+      <div class="block" data-lv="core">
         <h3>檢索核心程式（完整版）</h3>
         <p>去除視覺化後的檢索核心如下。實際系統中只有 <code>embed</code> 與 <code>llm</code> 需要模型，其餘都是本課介紹過的資料結構與演算法。</p>
         <pre class="code">#include &lt;bits/stdc++.h&gt;
@@ -1060,7 +1170,7 @@ vector&lt;P&gt; retrieve(const vector&lt;double&gt;&amp; q, const vector&lt;vect
         <div class="callout" data-k="no"><span class="tag">代價</span><span class="txt">同義詞表沒列到的詞就認不得，這點比真正的 embedding 差很多。「自己問」時如果問題完全沒命中，向量就會全部是 0。</span></div>
       </div>
 
-      <div class="block">
+      <div class="block" data-lv="deep">
         <h3>模組分工</h3>
         <div class="tablewrap">
           <table>
@@ -1076,7 +1186,7 @@ vector&lt;P&gt; retrieve(const vector&lt;double&gt;&amp; q, const vector&lt;vect
         </div>
       </div>
 
-      <div class="block">
+      <div class="block" data-lv="deep">
         <h3>修改與擴充</h3>
         <div class="tablewrap">
           <table>
@@ -1091,7 +1201,7 @@ vector&lt;P&gt; retrieve(const vector&lt;double&gt;&amp; q, const vector&lt;vect
           </table>
         </div>
       </div>
-      <div class="block">
+      <div class="block" data-lv="deep">
         <h3>從教學版到正式系統</h3>
         <div class="tablewrap">
           <table>
@@ -1109,7 +1219,7 @@ vector&lt;P&gt; retrieve(const vector&lt;double&gt;&amp; q, const vector&lt;vect
         </div>
       </div>
 
-      <div class="block">
+      <div class="block" data-lv="deep">
         <h3>延伸實作：RRF 排名融合</h3>
         <p>以下函式融合多份排名，其中累加分數的部分使用雜湊表。此程式碼不屬於遊戲，供延伸閱讀，須以 C++17 編譯。</p>
         <pre class="code"><i>// lists：多份排名，每份由高到低存放文件編號</i>
@@ -1409,7 +1519,7 @@ Chunk 3：第 801 ～ 1300
         </div></details></div>
       </div>
 
-      <div class="block">
+      <div class="block" data-lv="ref">
         <h3>參考文獻</h3>
         <ol class="refs">
           <li>Lewis, P., et al. (2020). Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks. <i>NeurIPS</i>.</li>
