@@ -106,7 +106,7 @@
   <header class="hero">
     <p class="eyebrow">Game 25 · Retrieval-Augmented Generation</p>
     <h1>RAG 校園問答</h1>
-    <p class="lede">語言模型的知識受限於訓練資料，無法掌握私有或最新的資訊，也可能生成看似合理但錯誤的內容。RAG 在生成前先從外部知識庫檢索相關段落，再要求模型依據這些段落回答。本單元從資料結構的角度拆解檢索流程，並延伸至實際系統的設計與應用。</p>
+    <p class="lede">語言模型的知識受限於訓練資料，無法掌握私有或最新的資訊，也可能生成看似合理但錯誤的內容。RAG 在生成前先從外部知識庫（存放在模型之外、可隨時更新的資料集合）檢索相關段落，再要求模型依據這些段落回答。本單元從資料結構的角度拆解檢索流程，並延伸至實際系統的設計與應用。</p>
     <div class="facts">
       <div class="fact"><span>核心結構</span><b>向量＋最小堆積</b></div>
       <div class="fact"><span>難度</span><b>進階</b></div>
@@ -127,7 +127,25 @@
     </div>
     <div class="sec-body">
       <div class="block">
-        <h3>定義</h3>
+        <h3>外部知識庫</h3>
+        <div class="defbox">
+          <span class="deftag">DEFINITION · 定義</span>
+          <div class="defline">外部知識庫（external knowledge base）是<em>存放在語言模型之外、可獨立更新與查詢</em>的資料集合，例如規章、手冊、公告與資料庫紀錄。</div>
+          <p>「外部」是相對於模型而言：這些資料不在模型參數中，而是由系統另外保存，需要時才取用。在 RAG 中，它是模型回答時依據的資料來源，後文也簡稱為知識庫。</p>
+        </div>
+        <div class="tablewrap"><table>
+          <thead><tr><th>組成</th><th>內容</th><th>本關對應</th></tr></thead>
+          <tbody>
+            <tr><td><b>原始文件</b></td><td>規章、手冊、公告、常見問題等資料</td><td>10 段虛構的校園資料</td></tr>
+            <tr><td><b>文件塊</b></td><td>文件切分後的檢索單位</td><td>每段資料為一個文件塊，編號 D1 到 D10</td></tr>
+            <tr><td><b>向量索引</b></td><td>各文件塊的向量，用於比對相似度</td><td>8 維向量，以線性掃描比對</td></tr>
+            <tr><td><b>中繼資料</b></td><td>來源、版本、生效日、存取權限等欄位</td><td>僅有段落編號</td></tr>
+          </tbody>
+        </table></div>
+        <div class="callout" data-k="key"><span class="tag">區別</span><span class="txt">知識庫指資料的內容，向量資料庫則是存放與檢索向量的工具。知識庫也可以存放在關聯式資料庫或搜尋引擎中。</span></div>
+      </div>
+      <div class="block">
+        <h3>RAG 的定義</h3>
         <div class="defbox">
           <span class="deftag">DEFINITION · 定義</span>
           <div class="defline">RAG（Retrieval-Augmented Generation，檢索增強生成）是結合<em>外部知識檢索</em>與<em>語言模型生成</em>的架構：系統先依查詢從知識庫取回相關段落，再以這些段落為依據生成回答。</div>
