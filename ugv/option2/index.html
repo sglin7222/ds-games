@@ -1,0 +1,693 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>巡檢無人載具車控方案二規劃：Raspberry Pi＋PMG3＋擴充板（PX4）v0.2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600&family=Inter:wght@400;600&family=Noto+Sans+TC:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 工程規格書，冷靜、精確，結論先講
+   IDEA: 一份介面控制文件（ICD）：編號、表格、一張方塊圖
+   PICTURE: 三大子系統方塊圖，標出每條介面
+   COLOUR and TYPE: 鈷藍標題條、白底黑字、淡藍區塊；Space Grotesk＋Inter＋Noto Sans TC
+   LAYOUT: 窄標題條、章節連結列、單欄內文、表格滿版 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#111,#e8ebf5);--mute:light-dark(#555c70,#9aa3bd);--zone:light-dark(#eef2ff,#141a30);--line:light-dark(#d5dcf0,#2a3354);--co:light-dark(#1240e0,#7d9bff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Inter,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+header{background:#1240e0;color:#fff;padding:clamp(24px,4vw,48px) max(5vw,16px)}
+header h1{font:600 clamp(26px,4vw,44px)/1.1 "Space Grotesk","Noto Sans TC",sans-serif;margin:0 0 8px;text-wrap:balance}
+header p{margin:0;opacity:.85}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+nav a{flex:none;color:var(--co);text-decoration:none;font-size:14px;padding:8px 10px;border-radius:6px}
+nav a:hover,nav a:focus-visible{background:var(--zone);outline:none}
+@media(min-width:900px){nav{position:sticky;top:0;z-index:2}}
+main{max-width:1240px;margin:0 auto;padding:8px max(5vw,16px) 64px}
+h2{font:600 26px/1.2 "Space Grotesk","Noto Sans TC",sans-serif;margin:48px 0 12px;padding-top:12px;border-top:2px solid var(--co)}
+h3{font-size:19px;margin:28px 0 8px}
+p,li{max-width:78ch}
+strong{font-weight:700}
+.tw{overflow-x:auto;margin:12px 0 20px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;background:var(--zone);font-weight:600}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+@media(min-width:601px){td:first-child,th{white-space:nowrap}}
+code{background:var(--zone);padding:1px 5px;border-radius:4px;font-size:.92em;overflow-wrap:anywhere}
+pre{background:var(--zone);padding:14px;border-radius:8px;overflow-x:auto;font-size:14px;line-height:1.5}
+pre code{background:none;padding:0}
+.fig0{margin:28px 0;padding:16px;background:var(--zone);border-radius:10px}
+.fig0 svg{width:100%;height:auto;display:block;color:var(--ink)}
+.fig0 figcaption{font-size:14px;color:var(--mute);margin-top:8px}
+.blk{fill:var(--bg);stroke:var(--line);stroke-width:1.5}
+.it{fill:var(--zone);stroke:var(--line)}.it.hl{stroke:var(--co);stroke-width:2}
+.ex{fill:none;stroke:currentColor;stroke-dasharray:4 3}
+.bt{font:600 16px "Noto Sans TC",sans-serif;fill:currentColor;text-anchor:middle}
+.t1{font:600 14px "Noto Sans TC",sans-serif;fill:currentColor;text-anchor:middle}
+.t2{font:12px "Noto Sans TC",sans-serif;fill:var(--mute);text-anchor:middle}
+.lb{font:12px "Noto Sans TC",sans-serif;fill:currentColor;text-anchor:middle}
+.ar{stroke:currentColor;stroke-width:1.4;color:var(--ink)}.ar.hl{stroke:var(--co);stroke-width:2.2}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<header><h1>巡檢無人載具車控方案二規劃：Raspberry Pi＋PMG3＋擴充板（PX4）v0.2</h1><p>車控方案二之可行性查證、系統架構、前置查核點、工作項目、失效保護與風險</p></header>
+<nav><a href="#sec-1">1. 摘要</a><a href="#sec-2">2. 系統架構與職責劃分</a><a href="#sec-3">3. 已查證事項</a><a href="#sec-4">4. 前置查核點（擴充板投產前完成）</a><a href="#sec-5">5. 硬體</a><a href="#sec-6">6. 軟體工作項目</a><a href="#sec-11">7. 巡檢流程與 PX4 模式之對應</a><a href="#sec-12">8. 失效保護</a><a href="#sec-13">9. 時程（估計）</a><a href="#sec-14">10. 定案採方案二後須修訂之文件</a><a href="#sec-15">11. 風險與備援方案</a><a href="#sec-16">12. 待確認事項</a><a href="#sec-17">變更紀錄</a></nav>
+<main><p>2026-12-09。狀態：<strong>規劃階段，尚未定案</strong>。車控方案一與方案二之取捨尚未決定，故本文件不更動系統規劃、系統介面規格書、車體委製規格書等既有文件；定案後須配合修訂之項目列於第 10 節。</p>
+<ul>
+<li><strong>方案一</strong>：採現有之 Pixhawk 6C 飛控，搭配 ArduPilot Rover 韌體；PMG3 定位板僅作為 GNSS 與磁力計來源，經 J3 接頭接入；不使用 Raspberry Pi。</li>
+<li><strong>方案二</strong>：以 Raspberry Pi 為車控運算核心，PMG3 定位板疊接其上，另製擴充板一片，於 Raspberry Pi 上執行 PX4；地面站採 QGroundControl。</li>
+</ul>
+<p>本文件所稱「已查證」之內容，均依據 PX4 v1.18.0 之原始碼與文件原檔（2026-12-09 取得），來源檔名詳第 3 節。標示「估計」者為本團隊之估計值，尚未經實測。</p>
+<h2 id="sec-1">1. 摘要</h2>
+<p>方案二於技術上可行，惟有下列四項與原規劃不同，須先行說明：</p>
+<ol>
+<li><strong>PX4 之任務模式不支援倒車。</strong> 原始碼將任務模式之巡航速度限制為正值。涵洞內「拍攝完成後倒車退出」之動作無法由 PX4 任務功能達成，須由主控電腦下達倒車指令。</li>
+<li><strong>倒車指令須經 ROS 2 傳送，無法經 MAVLink 傳送。</strong> PX4 將 MAVLink 之位置與速度指令一律轉換為前進。可接受負速度者僅有 PX4 之載具專用指令，該組指令僅開放予 ROS 2 介面，主控電腦須另行建置橋接程式。</li>
+<li><strong>倒車時 PX4 之轉向控制僅有前饋，無回授。</strong> 原始碼註解載明倒車時啟用回授將造成不穩定，故予以停用。倒車之直線保持須由主控電腦依 LiDAR 量測之兩側牆距持續修正車頭方向，並須經實測驗證。</li>
+<li><strong>無先例可循。</strong> PX4 官方將地面載具功能列為「實驗性」。經查三個於 Linux 上執行之官方板型（PilotPi、Navio2、Navigator），均未啟用地面載具模組或數位電源模組驅動，本組合須自行編譯與驗證。</li>
+</ol>
+<p>方案二相對於方案一之優點如下：</p>
+<ul>
+<li><strong>主控電腦失效自動停車為 PX4 內建功能</strong>（預設逾時 1 秒），無須另行撰寫腳本。</li>
+<li><strong>PX4 已支援 X20P 接收機</strong>；ArduPilot 對 X20P 之支援尚在開發中。</li>
+<li><strong>PX4 採 BSD 授權</strong>，修改後之衍生成果無須公開原始碼；ArduPilot 採 GPL v3。就成果之授權方式而言，方案二之彈性較高。</li>
+</ul>
+<p>建議作法：<strong>於擴充板投產前，先以現有之 Raspberry Pi 3B+ 及市售模組完成四項查核點</strong>（詳第 4 節，估計約 2 週）。任一查核點未能通過即改採方案一，所受影響以該 2 週工作量為限。</p>
+<h2 id="sec-2">2. 系統架構與職責劃分</h2>
+<pre><code> 洞口                          載具
+┌──────────┐  數傳   ┌─────────────────────────────────────────────┐
+│ 地面站    │◄──────►│ Raspberry Pi（PX4）＋PMG3（GNSS、慣性、磁力、氣壓）│
+│ QGC      │ MAVLink │   │ 乙太網路（ROS 2 載具指令、SLAM 位置姿態）   │
+│ 搖桿、監看 │        │   ▼                                         │
+└──────────┘        │ 主控電腦 MIC-711（SLAM、拍攝流程、相機、雲台）  │
+                    │                                             │
+                    │ Raspberry Pi ──USB、I2C──► 擴充板              │
+                    │    PWM 晶片 ─► 轉向、油門 ─► 車體接頭 X1       │
+                    │    Pico：輪速計、急停狀態、看門狗              │
+                    │    I2C 切換 ─► 兩組電池之數位電源模組          │
+                    └─────────────────────────────────────────────┘
+</code></pre>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>單元</th>
+<th>職責</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>主控電腦 MIC-711</td>
+<td>執行 SLAM；控制巡檢流程（前進 0.40 m、停車、拍攝 13 個角度、抵達終點後倒車）；決定車速與車頭方向，經乙太網路傳送予 PX4；將 SLAM 解算之位置姿態傳送予 PX4</td>
+</tr>
+<tr>
+<td>Raspberry Pi 上之 PX4</td>
+<td>融合 GNSS、慣性感測器及 SLAM 位置姿態；依主控電腦指定之車速與車頭方向控制油門與轉向；執行失效保護；與地面站通訊</td>
+</tr>
+<tr>
+<td>擴充板</td>
+<td>將 PX4 之控制輸出轉為 PWM 訊號，送至車體接頭 X1；讀取輪速計與急停接點；於 Raspberry Pi 失效時切斷 PWM 輸出；讀取兩組電池之電量</td>
+</tr>
+<tr>
+<td>地面站 QGroundControl</td>
+<td>洞外之手動操控（搖桿）、狀態監看、參數設定</td>
+</tr>
+<tr>
+<td>遙控器</td>
+<td>洞外手動操控之另一輸入來源；接收機接於擴充板</td>
+</tr>
+</tbody>
+</table></div>
+<p>輪速計資料<strong>不輸入 PX4</strong>（PX4 之位置融合不採用輪速計），由 Pico 讀取後轉送主控電腦，供 SLAM 使用。</p>
+<h2 id="sec-3">3. 已查證事項</h2>
+<p>來源均為 PX4 v1.18.0。</p>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>編號</th>
+<th>查證結果</th>
+<th>來源檔</th>
+<th>對本計畫之影響</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>地面載具功能列為「實驗性」，未包含於預設韌體，須自行編譯</td>
+<td><code>docs/en/frames_rover/index.md</code></td>
+<td>遇有問題時，官方支援有限</td>
+</tr>
+<tr>
+<td>2</td>
+<td>任務模式之巡航速度僅取正值</td>
+<td><code>AckermannAutoMode.cpp</code>（<code>_cruising_speed</code> 一段）</td>
+<td>任務模式無法倒車</td>
+</tr>
+<tr>
+<td>3</td>
+<td>任務模式支援之指令僅有：任務開始、航點、返航、變更速度、設定起點、跳躍</td>
+<td><code>docs/en/flight_modes_rover/auto.md</code></td>
+<td>無「停車等待拍攝」之指令；走停流程本即須由主控電腦執行</td>
+</tr>
+<tr>
+<td>4</td>
+<td>MAVLink 之位置、速度指令進入 PX4 後：位置指令之巡航速度採預設正值；速度指令取其大小為車速、取其方向為車頭方向</td>
+<td><code>AckermannOffboardMode.cpp</code>、<code>docs/en/flight_modes/offboard.md</code></td>
+<td>經 MAVLink 下達指令僅能前進</td>
+</tr>
+<tr>
+<td>5</td>
+<td>載具專用指令之車速欄位範圍包含負值（註明負值為倒退），油門欄位 −1 為倒退；該組指令列於 ROS 2 橋接之主題清單</td>
+<td><code>msg/RoverSpeedSetpoint.msg</code>、<code>msg/RoverThrottleSetpoint.msg</code>、<code>uxrce_dds_client/dds_topics.yaml</code></td>
+<td><strong>倒車可行，須經 ROS 2</strong></td>
+</tr>
+<tr>
+<td>6</td>
+<td>轉向控制於倒車時僅計算前饋，回授僅於前進時啟用（註解：倒車時回授將造成不穩定）</td>
+<td><code>AckermannRateControl.cpp</code></td>
+<td>倒車之直線保持須由主控電腦修正方向，並須實測</td>
+</tr>
+<tr>
+<td>7</td>
+<td>低速門檻參數 <code>RO_SPEED_TH</code> 預設 0.1 m/s：量測車速低於該值時視為 0；由油門推估之車速低於該值時，轉向輸出歸零</td>
+<td><code>rovercontrol_params.yaml</code>、<code>AckermannRateControl.cpp</code></td>
+<td>本計畫之作業車速為 0.1～0.3 m/s，<strong>該參數須調低</strong>，否則低速時無轉向輸出</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Manual、Acro、Stabilized、Position 四種手動模式均可前進與倒退</td>
+<td><code>docs/en/flight_modes_rover/manual.md</code></td>
+<td>洞外手動操控無虞</td>
+</tr>
+<tr>
+<td>9</td>
+<td>主控指令中斷時：經 <code>COM_OF_LOSS_T</code>（預設 1.0 秒）後執行 <code>COM_OBL_RC_ACT</code> 指定之動作</td>
+<td><code>commander_params.yaml</code></td>
+<td>主控電腦失效自動停車為內建功能</td>
+</tr>
+<tr>
+<td>10</td>
+<td>外部定位：PX4 可接收 MAVLink 之視覺位置訊息，ROS 2 橋接亦提供視覺里程計主題；融合開關 <code>EKF2_EV_CTRL</code> 可分別啟用水平位置、垂直位置、速度、方向</td>
+<td><code>mavlink_receiver.cpp</code>、<code>dds_topics.yaml</code>、<code>params_external_vision.yaml</code></td>
+<td>涵洞內無衛星訊號時，以主控電腦之 SLAM 作為位置來源</td>
+</tr>
+<tr>
+<td>11</td>
+<td>MAVLink 接收端未處理輪速計訊息</td>
+<td><code>mavlink_receiver.cpp</code>（檢索無 wheel 相關處理）</td>
+<td>輪速計供主控電腦之 SLAM 使用，不輸入 PX4</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Holybro PM02D 數位電源模組採用 INA228 晶片（舊款採 INA226）；驅動程式預設位址 0x45，可以 <code>-t</code> 指定電池編號</td>
+<td><code>docs/en/power_module/holybro_pm02d.md</code>、<code>ina228_main.cpp</code></td>
+<td>兩組模組位址相同，須以擴充板之 I2C 切換晶片區隔</td>
+</tr>
+<tr>
+<td>13</td>
+<td>遙控接收機驅動於 Linux 上具備 SBUS 鮑率設定（100000 bps）；PilotPi 之參考啟動檔已啟用遙控輸入</td>
+<td><code>src/lib/rc/sbus.cpp</code>、<code>posix-configs/rpi/pilotpi_mc.config</code></td>
+<td>遙控接收機可接入；SBUS 訊號須先經反相（擴充板已預留）</td>
+</tr>
+<tr>
+<td>14</td>
+<td>ROS 2 橋接之用戶端於 Navio2（Raspberry Pi 之 Linux 板型）預設啟用</td>
+<td><code>boards/emlid/navio2/default.px4board</code></td>
+<td>可於 Raspberry Pi 上編譯；本計畫之板型檔尚未啟用</td>
+</tr>
+<tr>
+<td>15</td>
+<td>地面站傳送之 RTK 改正資料（GPS_RTCM_DATA）由 PX4 接收，並經 GNSS 驅動轉送接收機</td>
+<td><code>mavlink_receiver.cpp</code>、<code>src/drivers/gps/gps.cpp</code></td>
+<td>RTK 改正經地面站傳送之作法，於 PX4 亦適用</td>
+</tr>
+<tr>
+<td>16</td>
+<td>QGroundControl 之 NTRIP 功能僅見於開發版（master）；正式版 v5.0.8、v5.0.0、v4.4.5 均無</td>
+<td>QGroundControl 原始碼之檔案清單</td>
+<td>地面站須採開發版，或另以程式將 NTRIP 改正資料轉為 MAVLink（詳第 12 節）</td>
+</tr>
+<tr>
+<td>17</td>
+<td>PilotPi 文件所列支援機種為 Raspberry Pi 2B／3B／3B+／4B，未列 Pi 5</td>
+<td><code>docs/en/flight_controller/raspberry_pi_pilotpi.md</code></td>
+<td>Pi 5 無先例，暫不納入考量</td>
+</tr>
+<tr>
+<td>18</td>
+<td>PX4 採 BSD 3-Clause 授權；QGroundControl 採 Apache 2.0／GPL v3 雙授權</td>
+<td>兩者之 LICENSE 檔</td>
+<td>詳第 1 節</td>
+</tr>
+<tr>
+<td>19</td>
+<td>PilotPi、Navio2、Navigator 三個 Linux 板型均未啟用地面載具模組，亦未啟用 INA 系列電源模組驅動</td>
+<td>各板型之 <code>default.px4board</code></td>
+<td>地面載具模組與數位電源模組於 Linux 上無官方先例</td>
+</tr>
+</tbody>
+</table></div>
+<p>本團隊既有之 PMG3 板型檔與啟動檔已包含：地面載具模組、PMG3 之四項感測器、PWM 晶片、GNSS、對地面站之 MAVLink 通訊。<strong>惟尚未編譯，亦未經測試。</strong> 尚缺者為：ROS 2 橋接、遙控接收機、電源模組、外部定位、低速參數。</p>
+<h2 id="sec-4">4. 前置查核點（擴充板投產前完成）</h2>
+<p>以現有之 Raspberry Pi 3B+、PMG3、市售 PWM 模組（PCA9685）、伺服機與電子變速器各一（或示波器）即可執行，無須擴充板，亦無須車體。</p>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>查核點</th>
+<th>工作內容</th>
+<th>通過標準</th>
+<th>估計工期</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>G1 編譯與啟動</td>
+<td>板型檔增列 ROS 2 橋接、遙控輸入、電源模組驅動；於 Raspberry Pi 上編譯並啟動；QGroundControl 完成連線</td>
+<td>四項感測器均有讀值；X20P 完成定位；連續執行 2 小時無當機</td>
+<td>0.5～1 週</td>
+</tr>
+<tr>
+<td>G2 倒車</td>
+<td>以筆記型電腦（或 MIC-711）執行 ROS 2，傳送載具專用指令：先以負油門搭配轉向，再改以負車速搭配車頭方向</td>
+<td>油門 PWM 低於 1500 µs 並隨指令變化；低速（油門對應 0.1 m/s）時轉向仍有輸出</td>
+<td>0.5 週</td>
+</tr>
+<tr>
+<td>G3 外部定位</td>
+<td>遮蔽 GNSS 天線，由筆記型電腦傳送位置姿態（先以模擬資料，再接 ZED 之 SLAM）</td>
+<td>PX4 之位置隨輸入資料變化；位置有效時可進入外部控制模式</td>
+<td>0.5 週</td>
+</tr>
+<tr>
+<td>G4 主控失聯</td>
+<td>於外部控制狀態下拔除網路線；另測試指令傳送程式異常終止之情形</td>
+<td>約 1 秒內 PWM 回復 1500 µs 或解除輸出；不得維持最後之油門值</td>
+<td>0.25 週</td>
+</tr>
+</tbody>
+</table></div>
+<p>估計合計約 2 週。任一查核點確定無法通過，即改採方案一。</p>
+<p>「Raspberry Pi 或 PX4 程式失效」一項須具備擴充板之 Pico 看門狗方可測試，列於第 8 節，不納入前置查核點。</p>
+<h2 id="sec-5">5. 硬體</h2>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>項目</th>
+<th>用途</th>
+<th>狀態</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Raspberry Pi 3B+</td>
+<td>查核點階段執行 PX4</td>
+<td>現有</td>
+</tr>
+<tr>
+<td>Raspberry Pi 4B</td>
+<td>正式版候選；3B+ 負載過高時方予更換。PMG3 疊接 4B 時，須磨除右凸耳之右上角（已依官方機構圖與電路板外框疊圖確認）</td>
+<td>視 G1 結果決定</td>
+</tr>
+<tr>
+<td>PMG3 v7.5 A 版</td>
+<td>GNSS、慣性感測器、磁力計、氣壓計</td>
+<td>現有</td>
+</tr>
+<tr>
+<td>擴充板</td>
+<td>PWM 輸出、Pico、I2C 切換、序列埠、車體接頭</td>
+<td>待製作；電路圖初稿（v0.1）已完成，審查中</td>
+</tr>
+<tr>
+<td>市售 PCA9685 模組、Pico 開發板</td>
+<td>擴充板完成前之替代品</td>
+<td>待購（小額）</td>
+</tr>
+<tr>
+<td>數位電源模組 2 組</td>
+<td>量測兩組電池之電壓與電流</td>
+<td>由車體委製廠商安裝</td>
+</tr>
+<tr>
+<td>遙控器與接收機</td>
+<td>洞外手動操控</td>
+<td>已購；接收機協定待確認</td>
+</tr>
+<tr>
+<td>數傳電台 RFD900x</td>
+<td>地面站連線</td>
+<td>已規劃</td>
+</tr>
+<tr>
+<td>乙太網路線</td>
+<td>連接 Raspberry Pi 與主控電腦</td>
+<td>主控電腦之網路埠數量待確認（LiDAR 亦採乙太網路）</td>
+</tr>
+</tbody>
+</table></div>
+<p>車體接頭 X1、電源輸出 E2（5.1 V，供 Raspberry Pi）、電量量測接頭 X2 與 X3 均依車體委製規格書 v0.11，<strong>車體委製廠商端無須變更</strong>。</p>
+<h2 id="sec-6">6. 軟體工作項目</h2>
+<h3 id="sec-7">6.1 Raspberry Pi 上之 PX4</h3>
+<ul>
+<li>板型檔增列：ROS 2 橋接用戶端、遙控輸入、INA228／INA226 電源模組驅動。</li>
+<li>I2C：擴充板之切換晶片下游增加四條分支，須於板型檔登錄為四條匯流排，每組電源模組各占一條。</li>
+<li>啟動檔增列：兩組電源模組（第 1、2 組電池）、遙控輸入、ROS 2 橋接（連線至主控電腦）、傳送予 Pico 之資料流。</li>
+<li>參數設定：</li>
+<li>低速：調低 <code>RO_SPEED_TH</code>；車速上限與加減速上限配合 0.1～0.3 m/s 之作業車速。</li>
+<li>外部定位：<code>EKF2_EV_CTRL</code> 啟用水平位置、速度及方向。涵洞內磁力計受鋼筋影響，方向改由 SLAM 提供。</li>
+<li>失效保護：主控電腦失聯、地面站失聯、遙控器失聯各自之逾時與動作。</li>
+<li>解除狀態之 PWM 值設為 1500 µs（停止、轉向置中）。</li>
+<li>開機自動啟動（已備有服務設定檔）。</li>
+</ul>
+<h3 id="sec-8">6.2 主控電腦（ROS 2）</h3>
+<ul>
+<li><strong>橋接程式</strong>（Micro XRCE-DDS Agent）：將 PX4 內部訊息轉為 ROS 2 主題，使主控電腦之程式得以讀取狀態並下達指令。</li>
+<li><strong>車控節點</strong>（須自行開發）：</li>
+<li>以固定頻率傳送控制模式訊息，作為主控電腦之存活訊號（PX4 據以判定主控電腦是否失聯）。</li>
+<li>傳送車速與車頭方向；倒車即傳送負車速。</li>
+<li>切換模式、解鎖與上鎖。</li>
+<li>讀取 PX4 狀態：位置、電量、失效保護狀態。</li>
+<li><strong>位置姿態轉送</strong>：將 SLAM 結果轉換為 PX4 所採之座標定義（北東地座標系、車身前右下軸向），併同時間戳記傳送予 PX4。座標轉換錯誤將導致載具朝相反方向修正，為最易出錯之環節。</li>
+<li><strong>倒車方向修正</strong>：以二維 LiDAR 量測兩側牆距，計算修正量，調整傳送予 PX4 之車頭方向。</li>
+</ul>
+<h3 id="sec-9">6.3 Pico 韌體</h3>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>級別</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第一級</td>
+<td>兩輪輪速計計數；讀取急停接點；看門狗（逾時未收到 Raspberry Pi 訊息即關閉 PWM 輸出）</td>
+</tr>
+<tr>
+<td>第二級</td>
+<td>讀取秒脈衝、回讀實際 PWM 脈寬、類比輸入</td>
+</tr>
+<tr>
+<td>第三級</td>
+<td>遙控直通（Raspberry Pi 失效時仍可以遙控器操控載具）</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="sec-10">6.4 Raspberry Pi 上之轉送程式</h3>
+<p>將 Pico 讀取之輪速計與急停狀態轉送主控電腦。</p>
+<h2 id="sec-11">7. 巡檢流程與 PX4 模式之對應</h2>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>階段</th>
+<th>PX4 模式</th>
+<th>指令來源</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>洞外行駛至洞口</td>
+<td>Manual 或 Position</td>
+<td>操作員（搖桿或遙控器）</td>
+<td></td>
+</tr>
+<tr>
+<td>洞口對正</td>
+<td>Manual</td>
+<td>操作員</td>
+<td>主控電腦操作畫面顯示兩側牆距</td>
+</tr>
+<tr>
+<td>開始巡檢</td>
+<td>外部控制（Offboard）</td>
+<td>主控電腦</td>
+<td>操作員於主控電腦操作畫面啟動；由主控電腦切換模式</td>
+</tr>
+<tr>
+<td>前進一站</td>
+<td>外部控制</td>
+<td>主控電腦</td>
+<td>傳送車速 ＋0.1～0.3 m/s 與車頭方向；SLAM 判定行進達 0.40 m 即將車速設為 0</td>
+</tr>
+<tr>
+<td>拍攝</td>
+<td>外部控制</td>
+<td>主控電腦</td>
+<td>車速維持 0；雲台依序轉至 13 個角度拍攝</td>
+</tr>
+<tr>
+<td>抵達終點</td>
+<td>外部控制</td>
+<td>主控電腦</td>
+<td></td>
+</tr>
+<tr>
+<td>倒車退出</td>
+<td>外部控制</td>
+<td>主控電腦</td>
+<td>傳送負車速；依 LiDAR 牆距修正車頭方向</td>
+</tr>
+<tr>
+<td>出洞</td>
+<td>Manual</td>
+<td>操作員</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>停車位置之準確度取決於主控電腦之 SLAM 與車體之滑行距離（車體規格：0.3 m/s 時油門回中，滑行不逾 5 cm）；PX4 僅負責將車速降為 0。</p>
+<h2 id="sec-12">8. 失效保護</h2>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>情境</th>
+<th>偵測單元</th>
+<th>動作</th>
+<th>狀態</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>主控電腦當機或網路中斷</td>
+<td>PX4（逾 1 秒未收到控制模式訊息）</td>
+<td>執行所設定之動作，目標為停車</td>
+<td>參數已查證；實際行為待 G4 驗證</td>
+</tr>
+<tr>
+<td>SLAM 失效（位置姿態停止傳送）</td>
+<td>PX4（位置轉為無效）</td>
+<td>無法維持車速控制，進入失效保護</td>
+<td>待實測</td>
+</tr>
+<tr>
+<td>Raspberry Pi 當機或 PX4 程式異常終止</td>
+<td>Pico 看門狗</td>
+<td>關閉 PWM 輸出；車體未收到 PWM 訊號，於 0.5 秒內停車（車體規格）</td>
+<td>須具備擴充板方可測試</td>
+</tr>
+<tr>
+<td>地面站失聯</td>
+<td>PX4</td>
+<td>現行啟動檔設定為 5 秒後原地停止</td>
+<td>待實測</td>
+</tr>
+<tr>
+<td>遙控器失聯</td>
+<td>PX4</td>
+<td>原地停止</td>
+<td>待實測</td>
+</tr>
+<tr>
+<td>急停按下</td>
+<td>車體（獨立電路，切斷驅動電源）</td>
+<td>Pico 偵測接點斷開後通知 PX4 解除，避免急停復歸時載具暴衝</td>
+<td>作法待定</td>
+</tr>
+<tr>
+<td>電量不足</td>
+<td>PX4（電源模組）</td>
+<td>發出警告；由主控電腦決定是否退出</td>
+<td>待實測</td>
+</tr>
+</tbody>
+</table></div>
+<p>須特別注意：<strong>主控電腦一旦失效，SLAM 位置亦同時中斷。</strong> PX4 之「原地停止」模式須有有效位置，此時實際採取之動作，官方文件未明確記載，須於 G4 實測確認。驗收目標僅有一項：PWM 回復 1500 µs 或停止輸出。</p>
+<p>PWM 晶片（PCA9685）經設定後即自行持續輸出；Raspberry Pi 失效時，該晶片將<strong>維持最後之油門值</strong>。擴充板上 Pico 看門狗之設置理由即在於此，屬第一級（必要）功能，不得省略。</p>
+<h2 id="sec-13">9. 時程（估計）</h2>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>工作項目</th>
+<th>週數</th>
+<th>方案一是否亦須執行</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>四項前置查核點（第 4 節）</td>
+<td>約 2</td>
+<td>否</td>
+</tr>
+<tr>
+<td>擴充板：電路圖、電路板佈局、焊接、測試</td>
+<td>1.5～2（另有打樣等待期 1～2 週，不占人力）</td>
+<td>否</td>
+</tr>
+<tr>
+<td>PX4 與擴充板整合：I2C 分支、兩組電源模組、遙控接收機</td>
+<td>0.5～1</td>
+<td>否</td>
+</tr>
+<tr>
+<td>Pico 韌體第一、二級及 Raspberry Pi 上之轉送程式</td>
+<td>0.75～1.25</td>
+<td>否</td>
+</tr>
+<tr>
+<td>Pico 韌體第三級（遙控直通）</td>
+<td>1～2</td>
+<td>否；可延後</td>
+</tr>
+<tr>
+<td>主控電腦之車控節點、位置姿態轉送</td>
+<td>1～1.5</td>
+<td>是（方案一亦須執行，僅改採 MAVLink）</td>
+</tr>
+<tr>
+<td>整機調校：低速、走停、倒車直線保持</td>
+<td>1</td>
+<td>是</td>
+</tr>
+<tr>
+<td>失效保護驗證</td>
+<td>0.5</td>
+<td>是</td>
+</tr>
+</tbody>
+</table></div>
+<p>方案二較方案一增加之工作量：約 <strong>4.75～6.25 週</strong>（不含第三級）。</p>
+<h2 id="sec-14">10. 定案採方案二後須修訂之文件</h2>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>文件</th>
+<th>修訂內容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>系統介面規格書</td>
+<td>主控電腦與車控間之訊息由 MAVLink 改為 ROS 2 主題；輪速計改接 Pico（現行為接至飛控之輔助腳位）；急停輸入改由 Pico 讀取；主控電腦失效自動停車改採 PX4 內建功能（原待驗證之腳本作法作廢）；飛控乙太網路參數一項作廢；線束表重新編訂</td>
+</tr>
+<tr>
+<td>系統規劃</td>
+<td>車控之硬體與韌體；地面站由 Mission Planner 改為 QGroundControl；Raspberry Pi 之角色由「時間源」改為「車控運算核心」</td>
+</tr>
+<tr>
+<td>車體委製規格書</td>
+<td><strong>無須修訂</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="sec-15">11. 風險與備援方案</h2>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>風險</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>無先例</td>
+<td>地面載具模組與數位電源模組於 Linux 板型上無官方先例；於 G1 即可確認</td>
+</tr>
+<tr>
+<td>倒車直線保持</td>
+<td>PX4 倒車時轉向無回授，須由主控電腦修正。涵洞寬約 3 m、載具寬不逾 0.8 m，尚有餘裕，惟須實測</td>
+</tr>
+<tr>
+<td>Linux 非即時作業系統</td>
+<td>PX4 於 Raspberry Pi 上之控制週期將有抖動。作業車速僅 0.1～0.3 m/s，影響應屬有限（估計，未經實測）</td>
+</tr>
+<tr>
+<td>儲存卡損壞</td>
+<td>突然斷電可能損及系統；須設為唯讀或備妥備份卡</td>
+</tr>
+<tr>
+<td>PWM 脈寬誤差</td>
+<td>PCA9685 採內部振盪器，脈寬可能有數個百分點之誤差（依經驗值，未查證）；擴充板設有回讀電路可供校正</td>
+</tr>
+<tr>
+<td>開機時間</td>
+<td>Raspberry Pi 開機較飛控為慢；急停復歸或重新開機後須等待</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>備援方案為方案一。</strong> 兩方案之車體介面相同，改採方案一不影響車體委製廠商。屆時無法沿用者為：擴充板、Pico 韌體、PX4 板型檔。主控電腦之 SLAM、拍攝流程及倒車方向修正邏輯均可沿用，僅指令傳送層須改為 MAVLink。</p>
+<h2 id="sec-16">12. 待確認事項</h2>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>編號</th>
+<th>事項</th>
+<th>確認對象</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>遙控接收機之型號與輸出協定（SBUS、CRSF 或其他）</td>
+<td>本團隊</td>
+</tr>
+<tr>
+<td>2</td>
+<td>MIC-711 之網路埠數量；LiDAR 占用一埠後是否足供連接 Raspberry Pi（不足時加裝 USB 網路卡，或橋接改採序列埠）</td>
+<td>本團隊</td>
+</tr>
+<tr>
+<td>3</td>
+<td>正式版採 Raspberry Pi 3B+ 或 4B</td>
+<td>依 G1 之負載量測結果決定</td>
+</tr>
+<tr>
+<td>4</td>
+<td>RTK 改正資料之傳送方式：採 QGroundControl 開發版之 NTRIP 功能，或於地面站電腦另以程式將 NTRIP 改正資料轉為 MAVLink</td>
+<td>本團隊；須實測</td>
+</tr>
+<tr>
+<td>5</td>
+<td>數位電源模組之型號、I2C 位址及 5 V 供電能力</td>
+<td>車體委製廠商</td>
+</tr>
+<tr>
+<td>6</td>
+<td>電子變速器是否接受 3.3 V 準位之 PWM</td>
+<td>車體委製廠商</td>
+</tr>
+<tr>
+<td>7</td>
+<td>PX4 同時具備 GNSS 與 SLAM 位置時（洞口進出區段），位置是否產生跳動</td>
+<td>G3 完成後實測</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="sec-17">變更紀錄</h2>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>版本</th>
+<th>日期</th>
+<th>內容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>v0.2</td>
+<td>2026-12-09</td>
+<td>全文改為正式文件語氣；擴充板狀態更新為電路圖初稿審查中</td>
+</tr>
+<tr>
+<td>v0.1</td>
+<td>2026-12-09</td>
+<td>初版</td>
+</tr>
+</tbody>
+</table></div></main></body></html>
