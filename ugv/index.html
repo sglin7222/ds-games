@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>無人車巡檢系統：系統規劃與介面定義 v0.21</title>
+<title>無人車巡檢系統：系統規劃與介面定義 v0.22</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600&family=Inter:wght@400;600&family=Noto+Sans+TC:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -47,9 +47,9 @@ pre code{background:none;padding:0}
 .ar{stroke:currentColor;stroke-width:1.4;color:var(--ink)}.ar.hl{stroke:var(--co);stroke-width:2.2}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
-<header><h1>無人車巡檢系統：系統規劃與介面定義 v0.21</h1><p>給車體組、車控組、主控組。三組確認後凍結成 ICD v1.0。</p></header>
+<header><h1>無人車巡檢系統：系統規劃與介面定義 v0.22</h1><p>給車體組、車控組、主控組。三組確認後凍結成 ICD v1.0。</p></header>
 <nav><a href="#sec-1">0. 摘要</a><a href="#sec-2">1. 三大子系統之功能定義</a><a href="#sec-6">2. 巡檢目標：高架道路下之檢測用箱涵（D-6、D-10、D-11、D-13 已定）</a><a href="#sec-12">3. LiDAR 與 MAVLink 之歸屬：評估過程</a><a href="#sec-15">4. 車控硬體與韌體之選擇</a><a href="#sec-16">5. 介面定義（ICD）</a><a href="#sec-27">6. 座標與用語約定</a><a href="#sec-28">7. 安全分層</a><a href="#sec-29">8. 車上網路</a><a href="#sec-30">9. 主控運算分配</a><a href="#sec-31">10. 三組獨立開發方式</a><a href="#sec-32">11. 里程碑（估計）</a><a href="#sec-33">12. 待決事項</a><a href="#sec-34">13. 待驗證</a><a href="#sec-35">14. 既有資產對應</a></nav>
-<main><p>2026-12-09 草案 v0.21：<strong>輪速計（5.3 節）依 ArduPilot Rover 4.6.0 原始碼重新檢討</strong>：飛控腳位依板型而異（ARKV6X 僅 8 個輸出腳）、感測器指定鎖存型並更正相位錯開量、補充低速解析度之限制、校正改採載具自走；T-3 已查證，新增 T-28～T-30。v0.20：<strong>巡檢對象名稱更正為「檢測用箱涵」</strong>（原稱人行涵洞），全文「涵洞」改稱「箱涵」，行人管制改稱人員進出管制；技術內容與數據不變。v0.19（2026-12-09）：全文改為正式文件語氣，技術內容與數據同 v0.18。v0.18（2026-12-07）：<strong>取消補光燈，改採本團隊之小功率常亮補光燈（≤ 30 W，已購）</strong>，裝設於雲台相機旁並隨雲台轉動，由主控經 USB 繼電器控制開關；停車拍攝得以較長快門及較高感光度彌補光量不足（T-15）；設備電池得降至 ≥ 450 Wh（負載約 120 W、連續 3 小時後剩餘 ≥ 20%）。v0.17：<strong>LiDAR 改採 2D 水平掃描</strong>（裝設於車頭，掃描前方及左右 270°），用途為離牆距離、載具橫向位置、雲台角度與對焦預估、避障；頂版高度改採箱涵清單或洞口實量，建模改由 ZED 及影像負責（D-5）。v0.16：<strong>無人員隨車</strong>，操作員於洞口遠端操作；無線急停須於箱涵內有效（≥ 100 m）。v0.15：<strong>輪速計改歸車控組</strong>自行採購及安裝，不屬車體委製範圍（A-5、IF-02）；<strong>不裝設近距防撞感測器</strong>（IF-15 取消）。v0.14：<strong>整機高度 ≤ 0.60 m（設計值）</strong>，取消固定立柱，雲台裝設於車頂、主軸離地約 0.45 m；方案 B 改採 <strong>35 mm</strong>，每 0.40 m 停車一次、每站 13 個角度（2.5），兩牆最上方約 12 cm 暫不拍攝。v0.13：<strong>RTK 改正改由地面站經 MAVLink 注入車控</strong>（D-8、5.6），Pi 僅負責車上時間，NTRIP 改列備援。v0.12：介面細節（接頭腳位、電源軌、MAVLink 欄位、時序、異常處理、驗收）移至另一份《系統介面規格書（ICD）》；新增 IF-17 照明、IF-18 主控操作畫面。v0.11：<strong>暫不採用升降桿</strong>，方案 B 改為相機固定於離地約 1.1 m、18 mm 鏡頭、沿中線一趟拍攝兩牆及頂版；先行拍攝，遺漏之處後續再研議補拍方式（2.5）。v0.10：裂縫改為<strong>僅須找出、不量測寬度</strong>（D-10）；2.5 改為將失焦、繞射、像素併同計算之合併評估，並列出方案 A（每像素 0.15 mm）與方案 B（0.3 mm，2 趟、約 130 張）之比較，目前傾向方案 B，於 M3 實際拍攝定案（D-15）；更正 f/8 之說明。v0.9：新增斜向拍攝評估（2.5，結論：僅能正對拍攝）。v0.8：影像前後、左右均重疊 60%（D-16）；新增景深對策（2.5）。v0.7：相機改裝設於<strong>電動雲台</strong>，可仰拍頂版，一趟同時拍攝兩牆及頂版。車體已購入，為<strong>前輪轉向</strong>（D-3）。巡檢對象定為<strong>高架道路下之檢測用箱涵</strong>（牆面與頂版），裂縫寬度 0.3 mm，採一臺 <strong>Sony α7CR</strong>（6100 萬像素全片幅）搭配 35 mm 鏡頭，停車後從容拍攝（D-4、D-6、D-10、D-11、D-13）；拍攝距離建議由 2 m 改為 1.4 m。據此調整相機、照明、定位、成果格式與里程碑。經三組確認後凍結為 ICD v1.0，其後變更介面須經三組同意。</p>
+<main><p>2026-12-09 草案 v0.22：洞內定位之敘述補列慣性量測單元（IMU）（2.1、2.4）；車體委製規格 v0.13 已納入後輪輪轂尺寸圖與輪速計走線路徑。v0.21：<strong>輪速計（5.3 節）依 ArduPilot Rover 4.6.0 原始碼重新檢討</strong>：飛控腳位依板型而異（ARKV6X 僅 8 個輸出腳）、感測器指定鎖存型並更正相位錯開量、補充低速解析度之限制、校正改採載具自走；T-3 已查證，新增 T-28～T-30。v0.20：<strong>巡檢對象名稱更正為「檢測用箱涵」</strong>（原稱人行涵洞），全文「涵洞」改稱「箱涵」，行人管制改稱人員進出管制；技術內容與數據不變。v0.19（2026-12-09）：全文改為正式文件語氣，技術內容與數據同 v0.18。v0.18（2026-12-07）：<strong>取消補光燈，改採本團隊之小功率常亮補光燈（≤ 30 W，已購）</strong>，裝設於雲台相機旁並隨雲台轉動，由主控經 USB 繼電器控制開關；停車拍攝得以較長快門及較高感光度彌補光量不足（T-15）；設備電池得降至 ≥ 450 Wh（負載約 120 W、連續 3 小時後剩餘 ≥ 20%）。v0.17：<strong>LiDAR 改採 2D 水平掃描</strong>（裝設於車頭，掃描前方及左右 270°），用途為離牆距離、載具橫向位置、雲台角度與對焦預估、避障；頂版高度改採箱涵清單或洞口實量，建模改由 ZED 及影像負責（D-5）。v0.16：<strong>無人員隨車</strong>，操作員於洞口遠端操作；無線急停須於箱涵內有效（≥ 100 m）。v0.15：<strong>輪速計改歸車控組</strong>自行採購及安裝，不屬車體委製範圍（A-5、IF-02）；<strong>不裝設近距防撞感測器</strong>（IF-15 取消）。v0.14：<strong>整機高度 ≤ 0.60 m（設計值）</strong>，取消固定立柱，雲台裝設於車頂、主軸離地約 0.45 m；方案 B 改採 <strong>35 mm</strong>，每 0.40 m 停車一次、每站 13 個角度（2.5），兩牆最上方約 12 cm 暫不拍攝。v0.13：<strong>RTK 改正改由地面站經 MAVLink 注入車控</strong>（D-8、5.6），Pi 僅負責車上時間，NTRIP 改列備援。v0.12：介面細節（接頭腳位、電源軌、MAVLink 欄位、時序、異常處理、驗收）移至另一份《系統介面規格書（ICD）》；新增 IF-17 照明、IF-18 主控操作畫面。v0.11：<strong>暫不採用升降桿</strong>，方案 B 改為相機固定於離地約 1.1 m、18 mm 鏡頭、沿中線一趟拍攝兩牆及頂版；先行拍攝，遺漏之處後續再研議補拍方式（2.5）。v0.10：裂縫改為<strong>僅須找出、不量測寬度</strong>（D-10）；2.5 改為將失焦、繞射、像素併同計算之合併評估，並列出方案 A（每像素 0.15 mm）與方案 B（0.3 mm，2 趟、約 130 張）之比較，目前傾向方案 B，於 M3 實際拍攝定案（D-15）；更正 f/8 之說明。v0.9：新增斜向拍攝評估（2.5，結論：僅能正對拍攝）。v0.8：影像前後、左右均重疊 60%（D-16）；新增景深對策（2.5）。v0.7：相機改裝設於<strong>電動雲台</strong>，可仰拍頂版，一趟同時拍攝兩牆及頂版。車體已購入，為<strong>前輪轉向</strong>（D-3）。巡檢對象定為<strong>高架道路下之檢測用箱涵</strong>（牆面與頂版），裂縫寬度 0.3 mm，採一臺 <strong>Sony α7CR</strong>（6100 萬像素全片幅）搭配 35 mm 鏡頭，停車後從容拍攝（D-4、D-6、D-10、D-11、D-13）；拍攝距離建議由 2 m 改為 1.4 m。據此調整相機、照明、定位、成果格式與里程碑。經三組確認後凍結為 ICD v1.0，其後變更介面須經三組同意。</p>
 <h2 id="sec-1">0. 摘要</h2>
 <ol>
 <li><strong>系統劃分為三個子系統，各自獨立開發</strong>：A 無人車體、B 車輛控制單元（以下稱「車控」）、C 主控影像辨識電腦（以下稱「主控」）。三者之間僅透過第 5 節所列之 15 個介面溝通。</li>
@@ -307,7 +307,7 @@ pre code{background:none;padding:0}
 <tr>
 <td>定位</td>
 <td>箱涵短，兩端有 GNSS；惟高架橋面將遮蔽部分天空</td>
-<td>至天空開闊處取得 RTK 固定解；洞內以輪速計、視覺、LiDAR 推算，兩端閉合（2.4）</td>
+<td>至天空開闊處取得 RTK 固定解；洞內以 IMU、輪速計、視覺、LiDAR 融合推算，兩端閉合（2.4）</td>
 <td>車控＋主控</td>
 </tr>
 <tr>
@@ -508,7 +508,7 @@ pre code{background:none;padding:0}
 <h3 id="sec-10">2.4 箱涵定位流程</h3>
 <ol>
 <li>進洞前於天空開闊處取得 RTK 固定解，靜止 30 秒。高架橋面下可能僅有浮動解，須另覓開闊處。</li>
-<li>洞內以輪速計為主（地面乾燥平整），並以視覺與 LiDAR 輔助推算。箱涵短，推算誤差小。</li>
+<li>洞內以輪速計量測行進距離（地面乾燥平整）、IMU 之陀螺儀維持航向，並以視覺與 LiDAR 輔助推算。箱涵短，推算誤差小。</li>
 <li>自另一端出洞，或倒車返回原洞口，再次取得固定解，求得閉合差。</li>
 <li>離線處理時以兩端 RTK 為控制重新計算軌跡。<strong>首次巡檢時以 RTK 實測每座箱涵之洞口角點，建立該箱涵專屬之坐標</strong>，其後每次巡檢均對位至同一套坐標，方能比對裂縫是否變長、變寬。</li>
 <li>裂縫位置表示為：箱涵編號＋自起點洞口量測之縱向距離＋面別（左牆、頂版、右牆）＋面上位置。</li>
