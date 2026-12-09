@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>巡檢無人載具車控方案二規劃：Raspberry Pi＋PMG3＋擴充板（PX4）v0.2</title>
+<title>巡檢無人載具車控方案二規劃：Raspberry Pi＋PMG3＋擴充板（PX4）v0.3</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600&family=Inter:wght@400;600&family=Noto+Sans+TC:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -47,7 +47,7 @@ pre code{background:none;padding:0}
 .ar{stroke:currentColor;stroke-width:1.4;color:var(--ink)}.ar.hl{stroke:var(--co);stroke-width:2.2}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
-<header><h1>巡檢無人載具車控方案二規劃：Raspberry Pi＋PMG3＋擴充板（PX4）v0.2</h1><p>車控方案二之可行性查證、系統架構、前置查核點、工作項目、失效保護與風險</p></header>
+<header><h1>巡檢無人載具車控方案二規劃：Raspberry Pi＋PMG3＋擴充板（PX4）v0.3</h1><p>車控方案二之可行性查證、系統架構、前置查核點、工作項目、失效保護與風險</p></header>
 <nav><a href="#sec-1">1. 摘要</a><a href="#sec-2">2. 系統架構與職責劃分</a><a href="#sec-3">3. 已查證事項</a><a href="#sec-4">4. 前置查核點（擴充板投產前完成）</a><a href="#sec-5">5. 硬體</a><a href="#sec-6">6. 軟體工作項目</a><a href="#sec-11">7. 巡檢流程與 PX4 模式之對應</a><a href="#sec-12">8. 失效保護</a><a href="#sec-13">9. 時程（估計）</a><a href="#sec-14">10. 定案採方案二後須修訂之文件</a><a href="#sec-15">11. 風險與備援方案</a><a href="#sec-16">12. 待確認事項</a><a href="#sec-17">變更紀錄</a></nav>
 <main><p>2026-12-09。狀態：<strong>規劃階段，尚未定案</strong>。車控方案一與方案二之取捨尚未決定，故本文件不更動系統規劃、系統介面規格書、車體委製規格書等既有文件；定案後須配合修訂之項目列於第 10 節。</p>
 <ul>
@@ -58,7 +58,7 @@ pre code{background:none;padding:0}
 <h2 id="sec-1">1. 摘要</h2>
 <p>方案二於技術上可行，惟有下列四項與原規劃不同，須先行說明：</p>
 <ol>
-<li><strong>PX4 之任務模式不支援倒車。</strong> 原始碼將任務模式之巡航速度限制為正值。涵洞內「拍攝完成後倒車退出」之動作無法由 PX4 任務功能達成，須由主控電腦下達倒車指令。</li>
+<li><strong>PX4 之任務模式不支援倒車。</strong> 原始碼將任務模式之巡航速度限制為正值。箱涵內「拍攝完成後倒車退出」之動作無法由 PX4 任務功能達成，須由主控電腦下達倒車指令。</li>
 <li><strong>倒車指令須經 ROS 2 傳送，無法經 MAVLink 傳送。</strong> PX4 將 MAVLink 之位置與速度指令一律轉換為前進。可接受負速度者僅有 PX4 之載具專用指令，該組指令僅開放予 ROS 2 介面，主控電腦須另行建置橋接程式。</li>
 <li><strong>倒車時 PX4 之轉向控制僅有前饋，無回授。</strong> 原始碼註解載明倒車時啟用回授將造成不穩定，故予以停用。倒車之直線保持須由主控電腦依 LiDAR 量測之兩側牆距持續修正車頭方向，並須經實測驗證。</li>
 <li><strong>無先例可循。</strong> PX4 官方將地面載具功能列為「實驗性」。經查三個於 Linux 上執行之官方板型（PilotPi、Navio2、Navigator），均未啟用地面載具模組或數位電源模組驅動，本組合須自行編譯與驗證。</li>
@@ -185,7 +185,7 @@ pre code{background:none;padding:0}
 <td>10</td>
 <td>外部定位：PX4 可接收 MAVLink 之視覺位置訊息，ROS 2 橋接亦提供視覺里程計主題；融合開關 <code>EKF2_EV_CTRL</code> 可分別啟用水平位置、垂直位置、速度、方向</td>
 <td><code>mavlink_receiver.cpp</code>、<code>dds_topics.yaml</code>、<code>params_external_vision.yaml</code></td>
-<td>涵洞內無衛星訊號時，以主控電腦之 SLAM 作為位置來源</td>
+<td>箱涵內無衛星訊號時，以主控電腦之 SLAM 作為位置來源</td>
 </tr>
 <tr>
 <td>11</td>
@@ -341,7 +341,7 @@ pre code{background:none;padding:0}
 </tr>
 </tbody>
 </table></div>
-<p>車體接頭 X1、電源輸出 E2（5.1 V，供 Raspberry Pi）、電量量測接頭 X2 與 X3 均依車體委製規格書 v0.11，<strong>車體委製廠商端無須變更</strong>。</p>
+<p>車體接頭 X1、電源輸出 E2（5.1 V，供 Raspberry Pi）、電量量測接頭 X2 與 X3 均依車體委製規格書 v0.12，<strong>車體委製廠商端無須變更</strong>。</p>
 <h2 id="sec-6">6. 軟體工作項目</h2>
 <h3 id="sec-7">6.1 Raspberry Pi 上之 PX4</h3>
 <ul>
@@ -350,7 +350,7 @@ pre code{background:none;padding:0}
 <li>啟動檔增列：兩組電源模組（第 1、2 組電池）、遙控輸入、ROS 2 橋接（連線至主控電腦）、傳送予 Pico 之資料流。</li>
 <li>參數設定：</li>
 <li>低速：調低 <code>RO_SPEED_TH</code>；車速上限與加減速上限配合 0.1～0.3 m/s 之作業車速。</li>
-<li>外部定位：<code>EKF2_EV_CTRL</code> 啟用水平位置、速度及方向。涵洞內磁力計受鋼筋影響，方向改由 SLAM 提供。</li>
+<li>外部定位：<code>EKF2_EV_CTRL</code> 啟用水平位置、速度及方向。箱涵內磁力計受鋼筋影響，方向改由 SLAM 提供。</li>
 <li>失效保護：主控電腦失聯、地面站失聯、遙控器失聯各自之逾時與動作。</li>
 <li>解除狀態之 PWM 值設為 1500 µs（停止、轉向置中）。</li>
 <li>開機自動啟動（已備有服務設定檔）。</li>
@@ -601,7 +601,7 @@ pre code{background:none;padding:0}
 </tr>
 <tr>
 <td>倒車直線保持</td>
-<td>PX4 倒車時轉向無回授，須由主控電腦修正。涵洞寬約 3 m、載具寬不逾 0.8 m，尚有餘裕，惟須實測</td>
+<td>PX4 倒車時轉向無回授，須由主控電腦修正。箱涵寬約 3 m、載具寬不逾 0.8 m，尚有餘裕，惟須實測</td>
 </tr>
 <tr>
 <td>Linux 非即時作業系統</td>
@@ -679,6 +679,11 @@ pre code{background:none;padding:0}
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>v0.3</td>
+<td>2026-12-09</td>
+<td>巡檢對象名稱更正為檢測用箱涵，全文改稱箱涵；內容不變</td>
+</tr>
 <tr>
 <td>v0.2</td>
 <td>2026-12-09</td>
