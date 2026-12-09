@@ -1,0 +1,2129 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>無人車巡檢系統：系統規劃與介面定義 v0.18</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600&family=Inter:wght@400;600&family=Noto+Sans+TC:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 工程規格書，冷靜、精確，結論先講
+   IDEA: 一份介面控制文件（ICD）：編號、表格、一張方塊圖
+   PICTURE: 三大子系統方塊圖，標出每條介面
+   COLOUR and TYPE: 鈷藍標題條、白底黑字、淡藍區塊；Space Grotesk＋Inter＋Noto Sans TC
+   LAYOUT: 窄標題條、章節連結列、單欄內文、表格滿版 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#111,#e8ebf5);--mute:light-dark(#555c70,#9aa3bd);--zone:light-dark(#eef2ff,#141a30);--line:light-dark(#d5dcf0,#2a3354);--co:light-dark(#1240e0,#7d9bff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Inter,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+header{background:#1240e0;color:#fff;padding:clamp(24px,4vw,48px) max(5vw,16px)}
+header h1{font:600 clamp(26px,4vw,44px)/1.1 "Space Grotesk","Noto Sans TC",sans-serif;margin:0 0 8px;text-wrap:balance}
+header p{margin:0;opacity:.85}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+nav a{flex:none;color:var(--co);text-decoration:none;font-size:14px;padding:8px 10px;border-radius:6px}
+nav a:hover,nav a:focus-visible{background:var(--zone);outline:none}
+@media(min-width:900px){nav{position:sticky;top:0;z-index:2}}
+main{max-width:1240px;margin:0 auto;padding:8px max(5vw,16px) 64px}
+h2{font:600 26px/1.2 "Space Grotesk","Noto Sans TC",sans-serif;margin:48px 0 12px;padding-top:12px;border-top:2px solid var(--co)}
+h3{font-size:19px;margin:28px 0 8px}
+p,li{max-width:78ch}
+strong{font-weight:700}
+.tw{overflow-x:auto;margin:12px 0 20px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;background:var(--zone);font-weight:600}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+@media(min-width:601px){td:first-child,th{white-space:nowrap}}
+code{background:var(--zone);padding:1px 5px;border-radius:4px;font-size:.92em;overflow-wrap:anywhere}
+pre{background:var(--zone);padding:14px;border-radius:8px;overflow-x:auto;font-size:14px;line-height:1.5}
+pre code{background:none;padding:0}
+.fig0{margin:28px 0;padding:16px;background:var(--zone);border-radius:10px}
+.fig0 svg{width:100%;height:auto;display:block;color:var(--ink)}
+.fig0 figcaption{font-size:14px;color:var(--mute);margin-top:8px}
+.blk{fill:var(--bg);stroke:var(--line);stroke-width:1.5}
+.it{fill:var(--zone);stroke:var(--line)}.it.hl{stroke:var(--co);stroke-width:2}
+.ex{fill:none;stroke:currentColor;stroke-dasharray:4 3}
+.bt{font:600 16px "Noto Sans TC",sans-serif;fill:currentColor;text-anchor:middle}
+.t1{font:600 14px "Noto Sans TC",sans-serif;fill:currentColor;text-anchor:middle}
+.t2{font:12px "Noto Sans TC",sans-serif;fill:var(--mute);text-anchor:middle}
+.lb{font:12px "Noto Sans TC",sans-serif;fill:currentColor;text-anchor:middle}
+.ar{stroke:currentColor;stroke-width:1.4;color:var(--ink)}.ar.hl{stroke:var(--co);stroke-width:2.2}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<header><h1>無人車巡檢系統：系統規劃與介面定義 v0.18</h1><p>給車體組、車控組、主控組。三組確認後凍結成 ICD v1.0。</p></header>
+<nav><a href="#sec-1">0. 先講結論</a><a href="#sec-2">1. 三大子系統的功能定義</a><a href="#sec-6">2. 巡檢目標：高架道路下的人行涵洞（D-6、D-10、D-11、D-13 已定）</a><a href="#sec-12">3. LiDAR 和 MAVLink 接哪邊：判斷過程</a><a href="#sec-15">4. 車控硬體與韌體選擇</a><a href="#sec-16">5. 介面定義（ICD）</a><a href="#sec-27">6. 座標與用語約定</a><a href="#sec-28">7. 安全分層</a><a href="#sec-29">8. 車上網路</a><a href="#sec-30">9. 主控運算分配</a><a href="#sec-31">10. 三組如何獨立開發</a><a href="#sec-32">11. 里程碑（估計）</a><a href="#sec-33">12. 待決事項</a><a href="#sec-34">13. 待驗證</a><a href="#sec-35">14. 既有資產對應</a></nav>
+<main><p>2026-12-07 草案 v0.18：<strong>取消補光燈，改用我方小功率常亮補光燈（≤ 30 W，已購）</strong>，裝在雲台相機旁跟著轉，主控用 USB 繼電器開關；停車拍可用較長快門和較高感光度補光不足（T-15）；設備電池可降到 ≥ 450 Wh（負載約 120 W、連續 3 小時後剩餘 ≥ 20%）。v0.17：<strong>LiDAR 改用 2D 水平掃描</strong>（裝車頭，掃前方和左右 270°），用途是離牆距離、車子橫向位置、雲台角度與對焦預估、避障；頂版高度改用涵洞清單或洞口實量，建模改由 ZED 和照片負責（D-5）。v0.16：<strong>沒有人跟車</strong>，操作員在洞口遠端操作；無線急停要在涵洞內有效（≥ 100 m）。v0.15：<strong>輪速計改歸車控組</strong>自購自裝，不在車體委製範圍（A-5、IF-02）；<strong>不裝近距防撞感測器</strong>（IF-15 取消）。v0.14：<strong>整機高度 ≤ 0.60 m（設計值）</strong>，取消固定立柱，雲台裝車頂、主軸離地約 0.45 m；方案 B 改用 <strong>35 mm</strong>，每 0.40 m 停一次、每站 13 個角度（2.5），兩牆最上面約 12 cm 先不拍。v0.13：<strong>RTK 改正改由地面站經 MAVLink 注入車控</strong>（D-8、5.6），Pi 只負責車上時間，NTRIP 改為備援。v0.12：介面細節（接頭腳位、電源軌、MAVLink 欄位、時序、異常處理、驗收）移到另一份《系統介面規格書（ICD）》；新增 IF-17 照明、IF-18 主控操作畫面。v0.11：<strong>先不用升降桿</strong>，方案 B 改為相機固定在離地約 1.1 m、18 mm 鏡頭、沿中線一趟拍兩牆和頂版；先拍，漏的地方之後再看怎麼補（2.5）。v0.10：裂縫改為<strong>只要找出、不量寬度</strong>（D-10）；2.5 改成把失焦、繞射、像素一起算的合併評估，並列出方案 A（每像素 0.15 mm）和方案 B（0.3 mm，2 趟、約 130 張）比較，目前傾向方案 B，M3 實拍定案（D-15）；更正 f/8 的說法。v0.9：新增斜拍評估（2.5，結論：只能正拍）。v0.8：照片前後、左右都重疊 60%（D-16）；新增景深對策（2.5）。v0.7：相機改裝<strong>電動雲台</strong>，可仰拍頂版，一趟同時拍兩牆和頂版。車體已購入，為<strong>前輪轉向</strong>（D-3）。巡檢對象定為<strong>高架道路下的人行涵洞</strong>（牆面與頂版），裂縫寬度 0.3 mm，一臺 <strong>Sony α7CR</strong>（6100 萬像素全片幅）配 35 mm 鏡頭停車慢慢拍（D-4、D-6、D-10、D-11、D-13）；拍攝距離建議由 2 m 改為 1.4 m。據此調整相機、照明、定位、成果格式與里程碑。三組確認後凍結成 ICD v1.0，之後改介面要三組同意。</p>
+<h2 id="sec-1">0. 先講結論</h2>
+<ol>
+<li><strong>系統切成三塊，各自獨立開發</strong>：A 無人車體、B 車輛控制單元（以下稱「車控」）、C 主控影像辨識電腦（以下稱「主控」）。三塊之間只透過第 5 節列出的 15 個介面溝通。</li>
+<li><strong>車控建議用 Pixhawk 跑 ArduPilot Rover</strong>，不用 Pi 3B+ 直接跑 PX4。最關鍵的理由是磁力輪速計：ArduPilot 的導航濾波器原生吃正交輪速計，PX4 查不到對應功能。另外，Pixhawk 有硬體層的失效保護。PMG3 板經 J3 接 Pixhawk，當 GNSS 和磁力計。Pi 3B+ 留在車控，負責車上時間。RTK 改正由地面站收網路 RTK，經 MAVLink 注入車控（v0.13）。PMG3 上跑 PX4 那條路（<code>電路\PMG3_PX4車用</code>）改列研發支線。</li>
+<li><strong>MAVLink 歸車控</strong>。只有車控能動馬達。地面站和遙控器直接連車控，不經過主控，主控當機時仍能遙控、失效保護也照常運作。主控接車控的第二個 MAVLink 埠，身分是「機上電腦」。</li>
+<li><strong>2D LiDAR 接主控</strong>（乙太網，水平掃描前方和左右 270°），用途是量兩側離牆距離（中線行駛、雲台角度、對焦預估）和偵測障礙。障礙距離經 MAVLink 回報車控，由車控決定停車。主控當機時，由車控的主控心跳失效保護停車（ICD E-01、T-20），加上洞口操作員的無線急停（沒有人跟車）。</li>
+<li><strong>磁力輪速計</strong>：<strong>車控組</strong>自購自裝磁鐵和霍爾感測器（v0.15 起不在車體委製範圍），訊號進車控，由車控融合成位置。車控再把里程經 MAVLink 給主控，主控用來做等距拍照。</li>
+<li><strong>現場只錄資料、做輕量即時處理；高品質建模和裂縫量測回來離線算。</strong> ZED_3D 已經驗證過這條離線管線（去回程疊層 1.19 cm@7 m），現場硬做只會拖垮主控。</li>
+<li><strong>巡檢對象是高架道路下的人行涵洞，帶來三個後果</strong>（詳見第 2 節）：</li>
+<li>要量 0.3 mm 的裂縫，每像素要對應 0.15 mm：35 mm 鏡頭要<strong>離牆 1.4 m</strong>（2 m 只有 0.215 mm）。景深只有約 ±7 cm，所以<strong>車停穩、自動對焦、相機正對牆面</strong>才拍，不需要閃光燈。相機裝在電動雲台上，自動轉向左牆、頂版（仰拍）、右牆。照片前後、左右都重疊 60%。一座 3 × 2.5 × 30 m 的涵洞約 7 趟、800 張、50 分鐘（示例尺寸）。<strong>v0.11 起只要找出裂縫，傾向改用方案 B</strong>；<strong>v0.14 整機限高 0.60 m</strong>：35 mm 鏡頭、<strong>不用升降桿</strong>（雲台裝車頂、主軸離地約 0.45 m），沿中線一趟、每 0.40 m 停一次、每站雲台轉 13 個角度從左牆經頂版拍到右牆，每像素 ≤ 0.35 mm；約 1000 張、40 分鐘、60 GB；兩牆最上面約 12 cm 拍不到，之後再補。M3 實拍比對後定案（2.5、D-15）。</li>
+<li>涵洞短、兩端有 GNSS，洞內只需短距離推算，定位比長隧道容易得多。但高架橋面會擋住天空，RTK 要到開闊處取得。</li>
+<li>成果以每座涵洞的展開圖為主（涵洞編號＋縱向距離＋面別），TWD97 為輔；同一座涵洞每次巡檢對到同一套坐標，可以比對裂縫的變化。</li>
+</ol>
+<figure class="fig0"><svg viewBox="0 0 1040 560" role="img" aria-label="系統架構：車控是唯一驅動馬達的單元，車體送輪速與電源資訊給車控，車控與主控之間只有 MAVLink 與時間同步，LiDAR 與 Sony 都接主控">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+<rect class="blk" x="20" y="90" width="240" height="380" rx="10"/><text class="bt" x="140" y="120">A　無人車體</text><text class="t2" x="140" y="138">車體組</text><rect class="blk" x="400" y="90" width="240" height="380" rx="10"/><text class="bt" x="520" y="120">B　車輛控制單元</text><text class="t2" x="520" y="138">車控組</text><rect class="blk" x="780" y="90" width="240" height="380" rx="10"/><text class="bt" x="900" y="120">C　主控影像辨識電腦</text><text class="t2" x="900" y="138">主控組</text><rect class="it" x="40" y="154" width="200" height="48" rx="6"/><text class="t1" x="140.0" y="175.0">底盤／驅動器</text><text class="t2" x="140.0" y="192.0">PWM 失效自停</text><rect class="it" x="40" y="214" width="200" height="48" rx="6"/><text class="t1" x="140.0" y="235.0">電池／配電</text><text class="t2" x="140.0" y="252.0">量測電壓電流</text><rect class="it" x="40" y="274" width="200" height="48" rx="6"/><text class="t1" x="140.0" y="295.0">急停</text><text class="t2" x="140.0" y="312.0">只斷動力電</text><rect class="it" x="40" y="334" width="200" height="48" rx="6"/><text class="t1" x="140.0" y="355.0">磁力輪速計</text><text class="t2" x="140.0" y="372.0">雙霍爾正交</text><rect class="it" x="40" y="394" width="200" height="48" rx="6"/><text class="t1" x="140.0" y="415.0">支架／照明</text><text class="t2" x="140.0" y="432.0">幾何檔</text><rect class="it hl" x="420" y="154" width="200" height="48" rx="6"/><text class="t1" x="520.0" y="175.0">Pixhawk</text><text class="t2" x="520.0" y="192.0">ArduPilot Rover</text><rect class="it" x="420" y="214" width="200" height="48" rx="6"/><text class="t1" x="520.0" y="235.0">PMG3（經 J3）</text><text class="t2" x="520.0" y="252.0">X20P＋磁力計</text><rect class="it" x="420" y="274" width="200" height="48" rx="6"/><text class="t1" x="520.0" y="295.0">Pi 3B+</text><text class="t2" x="520.0" y="312.0">時間源（RTK 備援）</text><rect class="it" x="420" y="334" width="200" height="48" rx="6"/><text class="t1" x="520.0" y="363.0">數傳／遙控接收</text><rect class="it" x="800" y="154" width="200" height="48" rx="6"/><text class="t1" x="900.0" y="175.0">MIC-711</text><text class="t2" x="900.0" y="192.0">Orin NX 16 GB</text><rect class="it" x="800" y="214" width="200" height="48" rx="6"/><text class="t1" x="900.0" y="235.0">ZED 2i</text><text class="t2" x="900.0" y="252.0">USB 3</text><rect class="it" x="800" y="274" width="200" height="48" rx="6"/><text class="t1" x="900.0" y="295.0">Sony α7CR</text><text class="t2" x="900.0" y="312.0">電動雲台・停車拍</text><rect class="it hl" x="800" y="334" width="200" height="48" rx="6"/><text class="t1" x="900.0" y="355.0">3D LiDAR</text><text class="t2" x="900.0" y="372.0">乙太網</text><rect class="it" x="800" y="394" width="200" height="48" rx="6"/><text class="t1" x="900.0" y="415.0">資料 SSD</text><text class="t2" x="900.0" y="432.0">任務資料包</text><line class="ar" x1="400" y1="200" x2="260" y2="200" marker-end="url(#ah)"/><text class="lb" x="330.0" y="192">PWM 轉向／油門</text><line class="ar" x1="260" y1="268" x2="400" y2="268" marker-end="url(#ah)"/><text class="lb" x="330.0" y="260">輪速 A/B 相</text><line class="ar" x1="260" y1="328" x2="400" y2="328" marker-end="url(#ah)"/><text class="lb" x="330.0" y="320">電壓電流</text><line class="ar" x1="260" y1="388" x2="400" y2="388" marker-end="url(#ah)"/><text class="lb" x="330.0" y="380">急停狀態</text><line class="ar hl" x1="640" y1="200" x2="780" y2="200" marker-end="url(#ah)"/><text class="lb" x="710.0" y="192">MAVLink 位置姿態</text><line class="ar hl" x1="780" y1="268" x2="640" y2="268" marker-end="url(#ah)"/><text class="lb" x="710.0" y="260">MAVLink 障礙・定位</text><line class="ar" x1="640" y1="328" x2="780" y2="328" marker-end="url(#ah)"/><text class="lb" x="710.0" y="320">NTP＋PPS 時間</text><rect class="ex" x="400" y="8" width="160" height="50" rx="6"/><text class="t1" x="480.0" y="30.0">地面站／遙控</text><text class="t2" x="480.0" y="47.0">MAVLink・RC・RTK 改正</text><rect class="ex" x="225" y="8" width="145" height="50" rx="6"/><text class="t1" x="297.5" y="30.0">網路 RTK</text><text class="t2" x="297.5" y="47.0">e-GNSS・經網際網路</text><line class="ar" x1="480" y1="58" x2="480" y2="90" marker-end="url(#ah)" marker-start="url(#ah)"/><line class="ar" x1="370" y1="33" x2="400" y2="33" marker-end="url(#ah)"/><rect class="ex" x="780" y="500" width="240" height="50" rx="6"/><text class="t1" x="900.0" y="522.0">離線後處理</text><text class="t2" x="900.0" y="539.0">3D 模型・裂縫圖層（TWD97）</text><line class="ar" x1="900" y1="470" x2="900" y2="500" marker-end="url(#ah)"/><rect class="ex" x="20" y="500" width="240" height="50" rx="6"/><text class="t1" x="140.0" y="522.0">電源</text><text class="t2" x="140.0" y="539.0">各電壓軌供給車控、主控</text></svg>
+<figcaption>只有車控能動馬達。車控和主控之間只有 MAVLink 和時間同步兩條線；LiDAR、Sony、ZED 都接主控。藍色是這次要定案的兩個接法。</figcaption></figure>
+
+<h2 id="sec-2">1. 三大子系統的功能定義</h2>
+<h3 id="sec-3">A　無人車體（車體組）</h3>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>編號</th>
+<th>功能</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A-1</td>
+<td>底盤、驅動、轉向</td>
+<td><strong>前輪轉向（已購，D-3）</strong>：前輪轉向機構、後輪驅動。巡檢時以 0.1～0.3 m/s 爬行，每 0.38 m 停車；最高速限 1.5 m/s</td>
+</tr>
+<tr>
+<td>A-2</td>
+<td>馬達驅動器</td>
+<td>吃 PWM 指令（IF-01）。<strong>PWM 訊號消失時，驅動器必須自己停車</strong></td>
+</tr>
+<tr>
+<td>A-3</td>
+<td>電源系統</td>
+<td>電池、各電壓軌、保險絲、配電；電壓電流量測給車控（IF-03）</td>
+</tr>
+<tr>
+<td>A-4</td>
+<td>急停</td>
+<td>車上實體按鈕＋獨立的無線急停繼電器。<strong>只斷動力電，不斷電腦電</strong>（資料要能繼續存）</td>
+</tr>
+<tr>
+<td>A-5</td>
+<td>~~磁力輪速計~~</td>
+<td>v0.15 改歸車控組（IF-02），車體廠商不做</td>
+</tr>
+<tr>
+<td>A-6</td>
+<td>感測器安裝架</td>
+<td>GNSS 天線（預留雙天線）、ZED、Sony、LiDAR、PMG3。架子要剛性好，標定後不能變形。Sony 和補光燈裝在<strong>電動雲台</strong>上。v0.11 起<strong>先不用升降桿</strong>；v0.14 <strong>整機高度 ≤ 0.60 m</strong>（含轉到任何角度的雲台、相機、補光燈與天線），雲台直接裝在車頂中線、主軸離地約 0.45 m，相機視野不能被車體擋到；方案 A 才需要 0.7～1.9 m 的升降桿（已不符合限高）；雲台由主控控制，轉向左牆、頂版、右牆（IF-16），相機要正對拍攝面（偏斜 ≤ 5°）。車寬約 0.8 m 內，有階梯的入口要能兩人搬運</td>
+</tr>
+<tr>
+<td>A-7</td>
+<td>環境防護</td>
+<td>防水、減震、散熱。PMG3 上的 IMU 日曬下可能到 65～85 °C（見電路版本總表），要遮陽</td>
+</tr>
+<tr>
+<td>A-8</td>
+<td>車體幾何檔</td>
+<td>量測各感測器相對車體參考點的位置，寫成 <code>vehicle_geometry.yaml</code>（IF-14）</td>
+</tr>
+<tr>
+<td>A-9</td>
+<td>照明安裝與供電</td>
+<td>v0.18 起燈是我方的小功率常亮 LED 補光燈（≤ 30 W，已購），車體只預留雲台上的補光燈座和電源線 L1；開關由主控控制。停車拍，不需要閃光燈</td>
+</tr>
+</tbody>
+</table></div>
+<p>車體組<strong>不負責</strong>導航、控制邏輯、影像。車體的逐項需求與驗收方法見《無人車體規格：需求與驗收》（<code>車體規格_需求與驗收.md</code>）。</p>
+<h3 id="sec-4">B　車輛控制單元（車控組）</h3>
+<p>硬體：Pixhawk（建議 6X，有乙太網，見 D-2）、PMG3 v7.5 A 版（X20P 接收機＋磁力計＋氣壓計，經 J3）、Pi 3B+（PMG3 的母板）、遙控器與接收機、數傳電臺。</p>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>編號</th>
+<th>功能</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B-1</td>
+<td>組合導航</td>
+<td>GNSS（RTK）＋IMU＋輪速計＋（涵洞內）主控送來的視覺定位，融合成車子的位置姿態。<strong>全車只有這一份導航解拿來控制車子</strong>。進出涵洞時要自動切換定位來源（第 2 節）</td>
+</tr>
+<tr>
+<td>B-2</td>
+<td>RTK 改正</td>
+<td><strong>地面站</strong>當網路 RTK 用戶端，把改正經 MAVLink 送給 Pixhawk，Pixhawk 轉給 X20P（UART2）。車控組負責參數設定和驗證；Pi 跑 NTRIP 寫進 X20P USB 改為備援</td>
+</tr>
+<tr>
+<td>B-3</td>
+<td>運動控制</td>
+<td>轉向、油門閉迴路，輸出 PWM 給車體（IF-01）</td>
+</tr>
+<tr>
+<td>B-4</td>
+<td>任務執行</td>
+<td>照航線走、定速、到點暫停或續行</td>
+</tr>
+<tr>
+<td>B-5</td>
+<td>模式管理</td>
+<td>手動／保持（Hold）／自動航線／由主控導引（Guided）</td>
+</tr>
+<tr>
+<td>B-6</td>
+<td>失效保護</td>
+<td>遙控斷線、地面站斷線、主控心跳斷、定位品質差、電壓低、超出電子圍籬：一律停車保持</td>
+</tr>
+<tr>
+<td>B-7</td>
+<td>車上時間源</td>
+<td>Pi 用 X20P 的每秒脈衝（PPS，GPIO26）對時，在車上網路提供時間服務（IF-07）</td>
+</tr>
+<tr>
+<td>B-8</td>
+<td>航向</td>
+<td>洞外：磁力計或雙 X20P 移動基站（nthu301l／302l 已做過）。涵洞內鋼筋會干擾磁力計、天線也收不到衛星，航向改靠陀螺儀加視覺定位（D-7）</td>
+</tr>
+<tr>
+<td>B-9</td>
+<td>記錄</td>
+<td>車控日誌、GNSS 原始觀測量（留給事後精密定位）</td>
+</tr>
+</tbody>
+</table></div>
+<p>車控組<strong>不負責</strong>影像、建模、相機、LiDAR 資料處理。</p>
+<h3 id="sec-5">C　主控影像辨識電腦（主控組）</h3>
+<p>硬體：研華 MIC-711（Orin NX 16 GB）、ZED 2i、Sony α7CR（35 mm 定焦，D-4）、2D LiDAR（水平掃描 270°，D-5）、資料用 SSD、車上網路交換器與 4G 路由器（設定由主控組負責，安裝和供電由車體組負責）。</p>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>編號</th>
+<th>功能</th>
+<th>現場或離線</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C-1</td>
+<td>視覺慣性定位</td>
+<td>現場</td>
+<td>ZED 即時推算位置姿態，涵洞內送給車控補 GNSS（IF-06）</td>
+</tr>
+<tr>
+<td>C-2</td>
+<td>LiDAR 擷取與障礙偵測</td>
+<td>現場</td>
+<td>原始掃描錄檔；算出兩側離牆距離和四周障礙距離，障礙距離送給車控</td>
+</tr>
+<tr>
+<td>C-3</td>
+<td>Sony 拍照控制</td>
+<td>現場</td>
+<td>停車拍（2.3）、控制雲台轉向、曝光設定、存檔、記錄拍攝時間、當下位置姿態和到襯砌的距離</td>
+</tr>
+<tr>
+<td>C-4</td>
+<td>即時裂縫初篩</td>
+<td>現場</td>
+<td>縮圖跑輕量模型，在地面站畫面標出疑似裂縫，不做量測</td>
+</tr>
+<tr>
+<td>C-5</td>
+<td>資料記錄</td>
+<td>現場</td>
+<td>ZED 錄影、LiDAR、照片、導航紀錄打包成任務資料包（IF-13）</td>
+</tr>
+<tr>
+<td>C-6</td>
+<td>3D 建模</td>
+<td>離線</td>
+<td>沿用 ZED_3D 離線管線（用整段錄影反覆校正每張影像的拍攝位置與角度 → 融合深度 → 把照片貼到網格上）</td>
+</tr>
+<tr>
+<td>C-7</td>
+<td>裂縫分割與量測</td>
+<td>離線</td>
+<td>全解析度照片找出裂縫輪廓，用相機到牆面的距離換算實際寬度與長度</td>
+</tr>
+<tr>
+<td>C-8</td>
+<td>地理定位與成果</td>
+<td>離線</td>
+<td>裂縫投到 3D 模型，定出<strong>涵洞編號、縱向距離與面別</strong>，產出每座涵洞的展開圖，再換算 TWD97，輸出圖層與報表（IF-13）</td>
+</tr>
+<tr>
+<td>C-9</td>
+<td>照明控制</td>
+<td>現場</td>
+<td>常亮燈的開關與亮度；兩端逆光段固定曝光</td>
+</tr>
+<tr>
+<td>C-10</td>
+<td>涵洞定位</td>
+<td>現場＋離線</td>
+<td>現場：視覺定位送車控。離線：用 LiDAR、影像、輪速計和兩端 RTK 重算整條軌跡，作為裂縫位置的正式依據</td>
+</tr>
+</tbody>
+</table></div>
+<p>主控組<strong>不能直接控制馬達</strong>，只能經 MAVLink 對車控下高階指令（暫停、續行、改速度、導引目標點）。</p>
+<h2 id="sec-6">2. 巡檢目標：高架道路下的人行涵洞（D-6、D-10、D-11、D-13 已定）</h2>
+<p>已定事項：</p>
+<ul>
+<li><strong>對象</strong>：高架道路下<strong>僅供人行</strong>的涵洞，拍兩側牆面和頂版（D-6、D-13）。</li>
+<li><strong>寬度</strong>：要<strong>找出</strong> 0.3 mm 寬的裂縫，不必量出寬度（D-10，12-07 更新）。</li>
+<li><strong>相機</strong>：一臺 <strong>Sony α7CR</strong>（ILCE-7CR，6100 萬像素全片幅），<strong>35 mm 定焦鏡頭</strong>，停車分趟慢慢拍（D-4、D-11）。</li>
+<li><strong>拍攝距離</strong>：原定離牆 2 m；配 35 mm 鏡頭後，<strong>建議改為 1.4 m</strong>（2.2），M3 實拍比對後定案（D-15）。</li>
+</ul>
+<h3 id="sec-7">2.1 人行涵洞條件與設計對策</h3>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>項目</th>
+<th>人行涵洞的條件</th>
+<th>設計對策</th>
+<th>負責</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>尺寸</td>
+<td>通常窄、淨高低（例：寬 3 m、淨高 2.5 m，待 D-12）</td>
+<td>車寬控制在約 0.8 m 內；車走中線時離兩牆各約 1.4 m，剛好是 35 mm 要的距離。前輪轉向在 3 m 寬的涵洞裡多半無法掉頭，<strong>一律倒車回程</strong></td>
+<td>車體</td>
+</tr>
+<tr>
+<td>入口</td>
+<td>可能有階梯或坡道</td>
+<td>每座先確認是坡道還是階梯（D-14）；有階梯時車要能兩人搬運</td>
+<td>車體</td>
+</tr>
+<tr>
+<td>行人</td>
+<td>巡檢時可能有人經過</td>
+<td>管制或派人引導；LiDAR 偵測到人就停車；補光燈不可直射行人眼睛</td>
+<td>車控＋主控</td>
+</tr>
+<tr>
+<td>地面</td>
+<td>乾燥平整</td>
+<td>輪速計可信度高，是洞內推算距離的主要依據</td>
+<td>車體＋車控</td>
+</tr>
+<tr>
+<td>定位</td>
+<td>涵洞短，兩端有 GNSS；但高架橋面會擋住部分天空</td>
+<td>到天空開闊處取得 RTK 固定解；洞內用輪速計、視覺、LiDAR 推算，兩端閉合（2.4）</td>
+<td>車控＋主控</td>
+</tr>
+<tr>
+<td>航向</td>
+<td>鋼筋干擾磁力計</td>
+<td>洞內用陀螺儀加視覺定位，出洞再校正</td>
+<td>車控</td>
+</tr>
+<tr>
+<td>光線</td>
+<td>洞內暗、兩端逆光</td>
+<td>常亮 LED 補光燈，ZED 和 Sony 共用；逆光段固定曝光</td>
+<td>車體＋主控</td>
+</tr>
+<tr>
+<td>動態模糊</td>
+<td>0.3 mm 的要求很嚴</td>
+<td><strong>停車拍</strong>，不需要閃光燈（2.3）</td>
+<td>主控＋車控</td>
+</tr>
+<tr>
+<td>景深</td>
+<td>方案 A 要量寬度時，1.4 m 清楚的前後範圍只有約 ±7 cm；只要找出裂縫時約 ±22～33 cm（2.5）</td>
+<td><strong>每次停車先自動對焦</strong>；雲台只轉到<strong>正對</strong>左牆、頂版、右牆的角度，不斜拍（方案 B 因限高必須斜拍，只用每張清楚的部分）；對策見 2.5</td>
+<td>主控＋車體</td>
+</tr>
+<tr>
+<td>成果</td>
+<td>業主依涵洞編號管理</td>
+<td>每座涵洞一張展開圖（左牆、頂版、右牆攤平）；位置用「涵洞編號＋縱向距離＋面別」，另換算 TWD97（5.9）</td>
+<td>主控</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="sec-8">2.2 拍攝規劃（35 mm 全片幅）</h3>
+<p>本節是<strong>方案 A</strong>（每像素 0.15 mm，可量寬度）。D-10 改為只要找出裂縫後，傾向改用<strong>方案 B</strong>（每像素 ≤ 0.35 mm、35 mm 鏡頭、雲台離地 0.45 m、1 趟），比較見 2.5。</p>
+<p>要量 0.3 mm 寬，裂縫至少要橫跨約 2 像素（經驗值，T-13 實測確認），所以<strong>每像素要對應 0.15 mm 以下</strong>。</p>
+<p>α7CR 是 6100 萬像素全片幅（像素約 3.76 µm，影像 9504 × 6336），以下數字直接適用。</p>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>項目</th>
+<th>算法</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>離牆 2 m 時每像素對應長度</td>
+<td>2000 × 0.00376 ÷ 35</td>
+<td>0.215 mm，0.3 mm 裂縫只跨 1.4 像素</td>
+</tr>
+<tr>
+<td>每像素 0.15 mm 所需距離</td>
+<td>0.15 × 35 ÷ 0.00376</td>
+<td><strong>1.4 m</strong></td>
+</tr>
+<tr>
+<td>一張涵蓋範圍（1.4 m 時）</td>
+<td>9504 × 0.15；6336 × 0.15</td>
+<td>1.43 m × 0.95 m</td>
+</tr>
+<tr>
+<td>光圈</td>
+<td>光圈越小繞射越模糊；f/8 時約 2.8 像素，f/5.6 時約 2 像素</td>
+<td><strong>f/5.6</strong></td>
+</tr>
+<tr>
+<td>景深（f/5.6，模糊容許 2 像素）</td>
+<td>1.4 m 時</td>
+<td>約 1.34～1.47 m，<strong>±7 cm</strong>（要量寬度時；只要找出裂縫時見 2.5 表 2）</td>
+</tr>
+<tr>
+<td>景深（同上）</td>
+<td>2 m 時</td>
+<td>約 1.87～2.15 m，±14 cm</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>景深只有 ±7 cm，所以：</strong></p>
+<ol>
+<li>每次停車都要自動對焦再拍（停車拍，多花約 0.5 秒）。</li>
+<li>相機要正對拍攝面，偏斜不超過約 5°，否則照片邊緣會失焦。所以雲台只用來轉到正對左牆、頂版、右牆的角度，<strong>不能斜著掃</strong>；牆面不同高度靠升降桿。</li>
+<li>牆角、牆面和頂版的交界處會有一窄條不清楚，要接受或另外補拍。</li>
+</ol>
+<p><strong>直拍（長邊垂直）</strong>比較省趟數：牆面每趟涵蓋 1.43 m 高，頂版每趟涵蓋 1.43 m 寬；沿涵洞方向每張 0.95 m。<strong>前後、左右都重疊 60%</strong>（D-16），所以每 0.38 m 拍一張，牆面和頂版相鄰兩條相隔 0.57 m 以內。</p>
+<p><strong>電動雲台</strong>：相機和補光燈裝在升降桿頂端的電動雲台上。雲台主軸繞車身前後軸轉，<strong>−90°＝正對左牆、0°＝正對頂版（仰拍）、+90°＝正對右牆</strong>，由主控控制（IF-16）。每次停車，雲台依這一趟的設定轉到各個方向，各拍一張，所以<strong>一趟可以同時拍左牆、右牆和頂版</strong>。</p>
+<p><strong>雲台只轉到正對各面的角度，不斜著掃</strong>：景深只有 ±7 cm，斜拍時照片邊緣會失焦，裂縫寬度也會被壓扁。牆面的不同高度靠升降桿；頂版的不同寬度靠車子橫向位置。</p>
+<p><strong>七趟的安排</strong>（以寬 3 m、淨高 2.5 m 為例；前後、左右都重疊 60%）：</p>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>趟</th>
+<th>相機離左牆</th>
+<th>升降桿高度</th>
+<th>雲台方向</th>
+<th>拍到</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>1.5 m（中線）</td>
+<td>0.71 m</td>
+<td>左、右</td>
+<td>兩牆 0～1.43 m 高</td>
+</tr>
+<tr>
+<td>2</td>
+<td>1.5 m（中線）</td>
+<td>1.29 m</td>
+<td>左、右</td>
+<td>兩牆 0.57～2.0 m 高</td>
+</tr>
+<tr>
+<td>3</td>
+<td>1.5 m（中線）</td>
+<td>1.86 m</td>
+<td>左、右</td>
+<td>兩牆 1.14～2.5 m 高（含牆和頂版的交角）</td>
+</tr>
+<tr>
+<td>4</td>
+<td>0.75 m（車邊離左牆約 0.35 m）</td>
+<td>1.1 m</td>
+<td>上</td>
+<td>頂版 0.04～1.47 m</td>
+</tr>
+<tr>
+<td>5</td>
+<td>1.25 m</td>
+<td>1.1 m</td>
+<td>上</td>
+<td>頂版 0.54～1.97 m</td>
+</tr>
+<tr>
+<td>6</td>
+<td>1.75 m</td>
+<td>1.1 m</td>
+<td>上</td>
+<td>頂版 1.04～2.47 m</td>
+</tr>
+<tr>
+<td>7</td>
+<td>2.25 m（車邊離右牆約 0.35 m）</td>
+<td>1.1 m</td>
+<td>上</td>
+<td>頂版 1.54～2.97 m</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>一座涵洞的作業量</strong>，示例假設寬 3 m、淨高 2.5 m、長 30 m（實際尺寸等 D-12）：</p>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>項目</th>
+<th>數量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>趟數</td>
+<td><strong>7 趟</strong></td>
+</tr>
+<tr>
+<td>每趟停車</td>
+<td>80 次（每 0.38 m 一次）</td>
+</tr>
+<tr>
+<td>照片</td>
+<td>兩牆 480＋頂版 320＝<strong>800 張</strong></td>
+</tr>
+<tr>
+<td>每站時間</td>
+<td>前進約 1.3 秒＋停穩 1 秒；每個方向對焦加拍 1 秒；雲台每轉一次（含停穩）約 1.5 秒</td>
+</tr>
+<tr>
+<td><strong>合計</strong></td>
+<td><strong>一座約 50 分鐘</strong>（含換趟）</td>
+</tr>
+<tr>
+<td>資料量</td>
+<td>壓縮 RAW 每張約 60 MB，<strong>一座約 48 GB</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>如果 60% 只要求前後方向、左右維持 30%，則是 5 趟、720 張、約 43 分鐘。</p>
+<h3 id="sec-9">2.3 停車拍的觸發規則</h3>
+<ul>
+<li><strong>自動拍</strong>：主控判斷「距上一張已前進 ≥ 0.34 m，且車速 &lt; 0.01 m/s 持續 0.8 秒」，就<strong>先自動對焦，再拍</strong>。</li>
+<li><strong>遙控時（M3）</strong>：地面站提示「再前進 x m」，並顯示 LiDAR 量到的離牆距離（目標 1.4 m）；操作員停車後，相機自動拍。</li>
+<li><strong>自動行駛時（M5）</strong>：主控每 0.38 m 送暫停指令給車控，拍完送續行。</li>
+<li><strong>漏拍</strong>：前進超過 0.45 m 才停，就標記漏拍，提示倒車補拍。</li>
+<li><strong>每站拍照順序</strong>：雲台依這一趟的設定轉到各方向，每個方向停穩約 0.5 秒，再對焦、拍照；下一站反方向依序拍，少轉一次。雲台讀回的角度和設定值差超過 0.5° 就重轉。</li>
+<li><strong>對焦失敗</strong>：對焦失敗或對焦距離和 LiDAR 量的差超過 10 cm，就重拍一次，再失敗則標記。</li>
+<li><strong>時間戳</strong>：拍照時車是停的，照片時間只要軟體記錄就夠，不需要熱靴回授。</li>
+</ul>
+<h3 id="sec-10">2.4 涵洞定位流程</h3>
+<ol>
+<li>進洞前在天空開闊處取得 RTK 固定解，靜止 30 秒。高架橋面下可能只有浮動解，要找開闊處。</li>
+<li>洞內以輪速計為主（地面乾燥平整），視覺與 LiDAR 輔助推算。涵洞短，推算誤差小。</li>
+<li>出另一端，或倒車回原洞口，再取得固定解，得到閉合差。</li>
+<li>離線時以兩端 RTK 為控制重算軌跡。<strong>第一次巡檢時用 RTK 實測每座涵洞的洞口角點，建立涵洞自己的坐標</strong>，之後每次巡檢都對到同一套坐標，才能比對裂縫有沒有變長、變寬。</li>
+<li>裂縫位置表示為：涵洞編號＋從起點洞口量的縱向距離＋面別（左牆、頂版、右牆）＋面上位置。</li>
+</ol>
+<h3 id="sec-11">2.5 景深、繞射與解析度（合併評估）</h3>
+<p><strong>照片為什麼會不清楚</strong>：有三個原因，會疊加在一起。</p>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>原因</th>
+<th>效果</th>
+<th>由什麼決定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>失焦</td>
+<td>對焦距離和牆面距離有差，一個點變成一個圓斑</td>
+<td>對焦誤差、光圈（光圈越小越不怕失焦）</td>
+</tr>
+<tr>
+<td>繞射</td>
+<td>光通過光圈會擴散成一團光斑，<strong>只會看不清，位置不會偏</strong></td>
+<td>只看光圈值：f/5.6 約 2 像素寬，f/8 約 2.9 像素，f/11 約 3.9 像素；和鏡頭好壞無關</td>
+</tr>
+<tr>
+<td>像素本身</td>
+<td>裂縫可能剛好跨在兩個像素中間，每個像素只暗一半</td>
+<td>每像素對應的長度</td>
+</tr>
+</tbody>
+</table></div>
+<p>會讓位置偏移的是鏡頭的<strong>變形</strong>和<strong>色差</strong>（紅綠藍落在不同位置）。這兩項是固定的，拍棋盤格校正就能算回來，不影響找裂縫。</p>
+<p><strong>評估方法</strong>：用光的波動性質模擬，把三個原因一起算，看 <strong>0.3 mm 的裂縫在照片上還剩原本多少暗度</strong>（裂縫取跨兩像素的最差位置，鏡頭假設理想）。</p>
+<p><strong>表 1：對焦誤差和裂縫剩下的暗度</strong></p>
+<p>每像素 0.15 mm（方案 A：35 mm 鏡頭、離牆 1.4 m）</p>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>對焦誤差</th>
+<th>f/4</th>
+<th>f/5.6</th>
+<th>f/8</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>85%</td>
+<td>80%</td>
+<td>74%</td>
+</tr>
+<tr>
+<td>±5 cm</td>
+<td>76%</td>
+<td>77%</td>
+<td>73%</td>
+</tr>
+<tr>
+<td>±10 cm</td>
+<td>57%</td>
+<td>67%</td>
+<td>69%</td>
+</tr>
+<tr>
+<td>±20 cm</td>
+<td>31%</td>
+<td>44%</td>
+<td>58%</td>
+</tr>
+<tr>
+<td>±30 cm</td>
+<td>21%</td>
+<td>29%</td>
+<td>44%</td>
+</tr>
+</tbody>
+</table></div>
+<p>每像素 0.3 mm（方案 B：20 mm 鏡頭、離牆 1.5 m）</p>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>對焦誤差</th>
+<th>f/4</th>
+<th>f/5.6</th>
+<th>f/8</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>48%</td>
+<td>47%</td>
+<td>43%</td>
+</tr>
+<tr>
+<td>±10 cm</td>
+<td>47%</td>
+<td>46%</td>
+<td>43%</td>
+</tr>
+<tr>
+<td>±20 cm</td>
+<td>43%</td>
+<td>44%</td>
+<td>42%</td>
+</tr>
+<tr>
+<td>±30 cm</td>
+<td>38%</td>
+<td>41%</td>
+<td>41%</td>
+</tr>
+</tbody>
+</table></div>
+<p>f/11 時，方案 B 對焦準確也只剩 38%，不用。</p>
+<p><strong>表 2：要求裂縫至少剩多少暗度時，能容許多少對焦誤差（即可用景深）</strong></p>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>每像素</th>
+<th>光圈</th>
+<th>對焦準確時</th>
+<th>≥ 70%</th>
+<th>≥ 60%</th>
+<th>≥ 50%</th>
+<th>≥ 40%</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.15 mm</td>
+<td>f/5.6</td>
+<td>80%</td>
+<td>±8 cm</td>
+<td>±13 cm</td>
+<td>±17 cm</td>
+<td>±22 cm</td>
+</tr>
+<tr>
+<td>0.15 mm</td>
+<td>f/8</td>
+<td>74%</td>
+<td>±9 cm</td>
+<td>±18 cm</td>
+<td>±25 cm</td>
+<td>±33 cm</td>
+</tr>
+<tr>
+<td>0.2 mm</td>
+<td>f/5.6</td>
+<td>66%</td>
+<td>—</td>
+<td>±12 cm</td>
+<td>±21 cm</td>
+<td>±29 cm</td>
+</tr>
+<tr>
+<td>0.2 mm</td>
+<td>f/8</td>
+<td>61%</td>
+<td>—</td>
+<td>±6 cm</td>
+<td>±29 cm</td>
+<td>±44 cm</td>
+</tr>
+<tr>
+<td>0.3 mm</td>
+<td>f/5.6</td>
+<td>47%</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>±34 cm</td>
+</tr>
+<tr>
+<td>0.3 mm</td>
+<td>f/8</td>
+<td>43%</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>±39 cm</td>
+</tr>
+</tbody>
+</table></div>
+<p>「—」表示對焦準確時就已經達不到。要剩多少暗度才找得到裂縫，取決於混凝土紋理、髒污、雜訊，要拍比對卡決定（T-13）。</p>
+<p><strong>結論</strong>：</p>
+<ol>
+<li><strong>只要找出裂縫（D-10），景深不是瓶頸。</strong> 以剩 40% 暗度為門檻，0.15 mm 用 f/8 約 ±33 cm，0.3 mm 用 f/5.6 約 ±34 cm，差不多。v0.8 寫的 ±6.5 cm 是為了量寬度、要求照片幾乎全清楚才得出的。</li>
+<li><strong>光圈怎麼選看要求多清楚。</strong> 要求高（剩 70% 以上，量寬度用）時，f/5.6 和 f/8 差不多，再縮就變差；只要找裂縫（剩 40～50%）時，<strong>f/8 的範圍最大</strong>；f/11 一律不用。（更正 v0.8「光圈不要縮過 f/5.6」的說法，那只在要求高時成立。）</li>
+<li><strong>好鏡頭不會讓景深更深。</strong> 把繞射和失焦一起算、光圈挑最佳值時，景深（單邊）約等於「牆面上容許的模糊寬度² ÷（4.88 × 光波長）」，和焦距、鏡頭品質、相機都無關。好鏡頭的價值是讓實際結果接近理論值：<strong>像場平坦</strong>（拍平牆時四角和中心同時對焦）、f/5.6～8 時四角夠銳利、變形和色差小。鏡頭在 M3 拍平面測試板比較四角銳利度和像場平坦度再選，條件差不多就選輕的，雲台好做。</li>
+<li><strong>0.15 mm 和 0.3 mm 的取捨在下面兩點，不在景深</strong>：</li>
+</ol>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>項目</th>
+<th>方案 A：每像素 0.15 mm</th>
+<th>方案 B：每像素 0.3 mm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>鏡頭與距離</td>
+<td>35 mm，離牆 1.4 m</td>
+<td>35 mm（同一顆），雲台裝車頂中線、主軸離地 0.45 m（整機 ≤ 0.60 m）；從低處斜拍兩牆和頂版，拍攝距離 1.5～2.2 m，每張只用清楚而且每像素 ≤ 0.35 mm 的部分</td>
+</tr>
+<tr>
+<td>對焦準確時裂縫暗度</td>
+<td>80%，餘裕大</td>
+<td>每像素 0.16 mm 處約 80%，0.3 mm 處約 47%，0.35 mm 處更低；最差處背景雜的地方容易漏或誤判</td>
+</tr>
+<tr>
+<td>能不能量寬度</td>
+<td>可以</td>
+<td>只能找出，量不準</td>
+</tr>
+<tr>
+<td>拍法（示例 3 × 2.5 × 30 m）</td>
+<td>7 趟，要升降桿（2.2）；<strong>不符合 0.60 m 限高</strong></td>
+<td><strong>1 趟、不用升降桿</strong>：沿中線前進，每 0.40 m 停一次（沿涵洞方向重疊 60%），雲台依下表轉 13 個角度各拍 1 張；回程倒車不拍</td>
+</tr>
+<tr>
+<td>照片／時間／資料量</td>
+<td>800 張／約 50 分鐘／48 GB</td>
+<td>約 1000 張（76 站 × 13）／約 40 分鐘／60 GB</td>
+</tr>
+<tr>
+<td>限制</td>
+<td>景深要求嚴（要量寬度時）</td>
+<td>模擬（3 × 2.5 m 斷面、車在中線）：<strong>兩牆最上面約 12 cm（離地 2.38～2.5 m）拍不到</strong>，約占周長 3%；其他地方相鄰兩張至少重疊 16 cm。<strong>先照拍，漏的地方之後再補</strong>。車偏離中線或斷面和示例不同時，角度表要依 LiDAR 量的實際距離重算</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>方案 B 每站 13 個角度</strong>（示例 3 × 2.5 m 斷面、車在中線；雲台 0°＝朝上、負＝左、正＝右，右側和左側對稱；牆面從地面往上量，頂版從左牆往右量）：</p>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>雲台角度</th>
+<th>對焦距離</th>
+<th>拍到的範圍</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>−100°</td>
+<td>1.48 m</td>
+<td>左牆 0～0.83 m</td>
+</tr>
+<tr>
+<td>−84°</td>
+<td>1.52 m</td>
+<td>左牆 0.02～1.42 m</td>
+</tr>
+<tr>
+<td>−72°</td>
+<td>1.78 m</td>
+<td>左牆 1.27～1.95 m</td>
+</tr>
+<tr>
+<td>−64°</td>
+<td>2.04 m</td>
+<td>左牆 1.73～2.37 m</td>
+</tr>
+<tr>
+<td>−44°</td>
+<td>2.06 m</td>
+<td>左牆 1.68～2.07 m、頂版 0.44～0.85 m</td>
+</tr>
+<tr>
+<td>−14°</td>
+<td>2.18 m</td>
+<td>左牆 2.18～2.35 m、頂版 0～1.32 m</td>
+</tr>
+<tr>
+<td>0°</td>
+<td>1.92 m</td>
+<td>頂版 0.46～2.54 m</td>
+</tr>
+<tr>
+<td>+14°、+44°、+64°、+72°、+84°、+100°</td>
+<td>同上</td>
+<td>右牆和頂版右側，和左側對稱</td>
+</tr>
+</tbody>
+</table></div>
+<p>雲台主軸低（0.45 m），拍牆上半部時是從下往上斜拍，所以要多拍幾個角度，每張只取清楚而且每像素 ≤ 0.35 mm 的部分。為什麼選 35 mm（主軸 0.45 m 時）：24 mm 約 9% 拍不到、28 mm 約 7%（牆頂約 30 cm，每站 7～8 張）、<strong>35 mm 約 3%（每站 13 張）</strong>、50 mm 全拍得到但每站約 20 張。主軸能做得更高（整機仍 ≤ 0.60 m），漏的範圍就更小。</p>
+<p><strong>漏拍怎麼補（之後再決定）</strong>：兩牆最上面約 12 cm：(1) 車子偏左、偏右各補跑一趟，從對面斜拍牆頂；(2) 雲台主軸做得更高（受 0.60 m 限高）；(3) 換 50 mm、每站多拍。等 M3 實拍，看漏的位置和寬度再決定。</p>
+<p><strong>目前傾向方案 B</strong>（D-10 已改為只要找出裂縫），M3 拍比對卡後定案（D-15、T-13）。2.2 的 7 趟拍法屬於方案 A，要升降桿，不符合 0.60 m 限高。表 1、表 2 的「每像素 0.3 mm」以 20 mm、離牆 1.5 m 計算；景深只和每像素大小有關、和焦距無關，所以 35 mm 斜拍時同樣適用。</p>
+<p><strong>把誤差壓到可用景深以內</strong>（兩個方案都做；方案 A 要量寬度時特別重要）</p>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>誤差來源</th>
+<th>不處理時</th>
+<th>對策</th>
+<th>處理後</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>相機沒正對牆面</td>
+<td>方案 A 偏 5° 時，照片邊緣前後差 6.3 cm</td>
+<td>每站用 LiDAR 量出牆面角度，雲台自動修正到正對，偏差 ≤ 2°</td>
+<td>±2.5 cm</td>
+</tr>
+<tr>
+<td>對焦不準</td>
+<td>平整的混凝土面紋理少，自動對焦可能找不到焦點</td>
+<td>自動對焦後和 LiDAR 距離比對；或直接用 LiDAR 距離設定對焦（T-18）</td>
+<td>±1 cm</td>
+</tr>
+<tr>
+<td>牆面不平（修補、凸出物、牆角）</td>
+<td>局部可能超過幾公分</td>
+<td>一般牆面平整度在幾公分內；超出的地方用對焦包圍補拍</td>
+<td>依現場</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>輔助手段（依需要）</strong>：</p>
+<ol>
+<li><strong>對焦包圍合成</strong>：同一位置用不同對焦距離拍 3 張，合成一張全部清楚的照片。可用範圍約變成 3 倍，但照片和時間也變 3 倍。只用在牆角、修補處等不平的地方（T-19）。</li>
+<li><strong>用灰階面積估寬度</strong>：裂縫模糊後變寬、變淡，但「比周圍暗下去的總量」不變，用這個總量換算寬度，可以在暗度較低時仍估出寬度。對比太低時雜訊會讓估值不穩，要用比對卡驗證（T-13）。</li>
+</ol>
+<p><strong>斜拍可不可行</strong></p>
+<p>方案 A（相機在 1.4 m 處斜對牆面，f/5.6）：</p>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>斜的角度</th>
+<th>照片清楚的部分</th>
+<th>橫向每像素對應</th>
+<th>判斷</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0～5°</td>
+<td>約 100%</td>
+<td>0.150 mm</td>
+<td>可用（就是正拍的容許範圍）</td>
+</tr>
+<tr>
+<td>10°</td>
+<td>約 51%</td>
+<td>0.153 mm</td>
+<td>只有一半清楚，照片要多一倍</td>
+</tr>
+<tr>
+<td>20°</td>
+<td>約 25%</td>
+<td>0.160 mm</td>
+<td>照片要多四倍</td>
+</tr>
+<tr>
+<td>30°</td>
+<td>約 16%</td>
+<td>0.174 mm</td>
+<td>沿涵洞方向的裂縫寬度量不準</td>
+</tr>
+<tr>
+<td>45°</td>
+<td>約 9%</td>
+<td>0.213 mm</td>
+<td>不可用</td>
+</tr>
+</tbody>
+</table></div>
+<p>每像素 0.3 mm 正拍時（以 20 mm、離牆 1.5 m、f/5.6 計算；「可用」指清楚而且每像素 ≤ 0.35 mm）：</p>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>斜的角度</th>
+<th>雲台主軸（在橫斷面內轉）</th>
+<th>雲台副軸（沿涵洞方向）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5°</td>
+<td>100%</td>
+<td>100%</td>
+</tr>
+<tr>
+<td>10°</td>
+<td>80%</td>
+<td>96%</td>
+</tr>
+<tr>
+<td>15°</td>
+<td>51%</td>
+<td>76%</td>
+</tr>
+<tr>
+<td>20°</td>
+<td>35%</td>
+<td>53%</td>
+</tr>
+<tr>
+<td>30°</td>
+<td>19%</td>
+<td>28%</td>
+</tr>
+<tr>
+<td>45°</td>
+<td>5%</td>
+<td>7%</td>
+</tr>
+</tbody>
+</table></div>
+<p>斜拍有兩個問題同時發生：<strong>清楚的只剩一條窄帶</strong>，而且牆面在斜的方向被壓扁，<strong>解析度變差</strong>。結論是<strong>能正拍就正拍</strong>。方案 A 斜 5° 以內。v0.14 方案 B 因整機限高 0.60 m，相機在 0.45 m 高，牆上半部和頂版兩側只能斜拍：用 35 mm 讓每像素先變細（正對時約 0.16 mm），斜了以後仍 ≤ 0.35 mm，再用多個角度、每張只取清楚的一段拼起來（上面 13 角度表）。</p>
+<p><strong>不建議</strong>：移軸鏡頭。它能讓斜面整面清楚，但「被壓扁、解析度變差」照樣存在；而且只能手動對焦，車子離牆距離一變就失焦，標定也困難。</p>
+<h2 id="sec-12">3. LiDAR 和 MAVLink 接哪邊：判斷過程</h2>
+<h3 id="sec-13">LiDAR → 接主控</h3>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>考量</th>
+<th>接車控（Pixhawk）</th>
+<th>接主控（Jetson）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>接得上嗎</td>
+<td>乙太網機型接不上；序列埠機型可以，但只能拿來避障</td>
+<td>可以，乙太網</td>
+</tr>
+<tr>
+<td>離牆距離、雲台角度、對焦</td>
+<td>用不到</td>
+<td>主控拍照流程直接用</td>
+</tr>
+<tr>
+<td>避障</td>
+<td>只要距離</td>
+<td>算好每個方向的最近距離，經 MAVLink 送車控</td>
+</tr>
+</tbody>
+</table></div>
+<p>結論：2D LiDAR 接主控。<strong>車控負責「看到距離就停」，主控負責「算出距離」。</strong> 主控當機時，由車控的主控心跳失效保護停車；不另裝近距防撞感測器（v0.15 決定）。</p>
+<h3 id="sec-14">MAVLink → 車控擁有，給兩個出口</h3>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>做法</th>
+<th>主控當機時</th>
+<th>判斷</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>地面站經主控轉發到車控</td>
+<td>遙控和地面站一起斷</td>
+<td>不採用</td>
+</tr>
+<tr>
+<td><strong>車控開兩個 MAVLink 埠：一個給地面站／數傳，一個給主控</strong></td>
+<td>地面站照常，車控偵測到主控心跳斷就停車</td>
+<td><strong>採用</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="sec-15">4. 車控硬體與韌體選擇</h2>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>項目</th>
+<th>Pi 3B+ 上跑 PX4（PMG3_PX4車用）</th>
+<th>Pixhawk 跑 ArduPilot Rover（建議）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>現況</td>
+<td>12-06 寫好設定，未編譯、未上車</td>
+<td>成熟產品，Rover 用戶多</td>
+</tr>
+<tr>
+<td>PWM 失效</td>
+<td>外接 PCA9685：<strong>程式當掉時停在最後一筆輸出</strong>，車會繼續跑（說明.md 已註明）</td>
+<td>硬體輸出，有失效保護設定</td>
+</tr>
+<tr>
+<td>輪速計融合</td>
+<td>查不到 PX4 導航濾波器吃輪速計的功能</td>
+<td>原生支援：正交輪速計接 AUX 腳，導航濾波器把它當水平速度來源</td>
+</tr>
+<tr>
+<td>視覺定位融合（涵洞內）</td>
+<td>支援</td>
+<td>支援</td>
+</tr>
+<tr>
+<td>LiDAR 障礙距離</td>
+<td>支援</td>
+<td>支援（MAVLink 距離感測器）</td>
+</tr>
+<tr>
+<td>拍照時位置回授</td>
+<td>需自寫</td>
+<td>相機熱靴回授腳，快門瞬間記下位置</td>
+</tr>
+<tr>
+<td>即時性</td>
+<td>Pi 3B+ 效能弱，曾有欠壓降頻紀錄</td>
+<td>專用即時處理器</td>
+</tr>
+<tr>
+<td>對 PMG3 的依賴</td>
+<td>必須用 A 版的 IMU（ICM-42688-P 缺貨，交期約 45 週）</td>
+<td>只用 PMG3 的 GNSS 和磁力計，<strong>不需要 PMG3 的 IMU</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>結論：車控用 <strong>Pixhawk＋ArduPilot Rover</strong>。PMG3 的價值在於板上的 X20P 和 Pi 的 RTK 與時間功能，不必勉強當飛控。ArduPilot 是 GPLv3，但它是獨立跑在 Pixhawk 上的韌體，不會併進 PPPMRover，不影響 PPPMRover 的授權。</p>
+<p>注意兩點：</p>
+<ul>
+<li>ArduPilot 的輪速計<strong>不提供航向</strong>，兩輪都裝也一樣。航向仍要靠磁力計、雙天線或視覺定位（D-7）；涵洞內只剩視覺定位可用。</li>
+<li>輪子打滑時里程會錯。輪速計是輔助來源，不是主要定位來源。</li>
+</ul>
+<h2 id="sec-16">5. 介面定義（ICD）</h2>
+<p>本章是介面摘要。<strong>逐條的詳細規格（線束表、腳位、電源軌、MAVLink 欄位、時序、異常處理、驗收）見《系統介面規格書（ICD）》</strong>（<code>系統介面規格書_ICD.md</code>）；兩者不一致時以介面規格書為準。</p>
+<h3 id="sec-17">5.1 介面總表</h3>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>編號</th>
+<th>從 → 到</th>
+<th>實體</th>
+<th>內容</th>
+<th>負責定義</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IF-01</td>
+<td>車控 → 車體</td>
+<td>PWM 線</td>
+<td>轉向、油門</td>
+<td>車控</td>
+</tr>
+<tr>
+<td>IF-02</td>
+<td>後輪 → 車控</td>
+<td>霍爾訊號線</td>
+<td>輪速計 A/B 相（車控組自裝）</td>
+<td>車控</td>
+</tr>
+<tr>
+<td>IF-03</td>
+<td>車體 → 車控</td>
+<td>電源模組</td>
+<td>電池電壓、電流</td>
+<td>車體</td>
+</tr>
+<tr>
+<td>IF-04</td>
+<td>車體 → 車控、主控</td>
+<td>電源線</td>
+<td>各電壓軌</td>
+<td>車體</td>
+</tr>
+<tr>
+<td>IF-05</td>
+<td>車體 → 車控</td>
+<td>數位輸入</td>
+<td>急停狀態</td>
+<td>車體</td>
+</tr>
+<tr>
+<td>IF-06</td>
+<td>車控 ↔ 主控</td>
+<td>乙太網 UDP（或 UART）</td>
+<td>MAVLink</td>
+<td>車控</td>
+</tr>
+<tr>
+<td>IF-07</td>
+<td>車控（Pi）→ 主控</td>
+<td>乙太網</td>
+<td>時間同步</td>
+<td>車控</td>
+</tr>
+<tr>
+<td>IF-08</td>
+<td>網路 RTK 服務 → 地面站 → 車控</td>
+<td>網際網路＋MAVLink</td>
+<td>RTK 改正</td>
+<td>車控</td>
+</tr>
+<tr>
+<td>IF-09</td>
+<td>車控 ↔ 地面站</td>
+<td>數傳／Wi-Fi＋遙控</td>
+<td>MAVLink、遙控訊號</td>
+<td>車控</td>
+</tr>
+<tr>
+<td>IF-10</td>
+<td>主控 ↔ Sony</td>
+<td>USB＋熱靴回授線</td>
+<td>相機控制、照片</td>
+<td>主控</td>
+</tr>
+<tr>
+<td>IF-11</td>
+<td>主控 ↔ LiDAR</td>
+<td>乙太網</td>
+<td>2D 掃描、時間同步</td>
+<td>主控</td>
+</tr>
+<tr>
+<td>IF-12</td>
+<td>主控 ↔ ZED</td>
+<td>USB 3</td>
+<td>影像、深度、IMU</td>
+<td>主控</td>
+</tr>
+<tr>
+<td>IF-13</td>
+<td>主控 → 後處理／使用者</td>
+<td>檔案</td>
+<td>任務資料包、裂縫成果</td>
+<td>主控</td>
+</tr>
+<tr>
+<td>IF-14</td>
+<td>車體 → 車控、主控</td>
+<td>檔案</td>
+<td><code>vehicle_geometry.yaml</code></td>
+<td>車體</td>
+</tr>
+<tr>
+<td>IF-15</td>
+<td>—</td>
+<td>—</td>
+<td>~~近距防撞感測器~~ v0.15 取消</td>
+<td>—</td>
+</tr>
+<tr>
+<td>IF-16</td>
+<td>主控 ↔ 雲台</td>
+<td>USB 或 RS485</td>
+<td>角度指令、實際角度回報</td>
+<td>主控（機構由車體負責）</td>
+</tr>
+<tr>
+<td>IF-17</td>
+<td>主控 → 補光燈</td>
+<td>電源開關（USB 繼電器）</td>
+<td>開關（固定亮度，不得用 PWM 調光）</td>
+<td>主控</td>
+</tr>
+<tr>
+<td>IF-18</td>
+<td>主控 ↔ 地面站</td>
+<td>Wi-Fi 網頁</td>
+<td>拍照進度、離牆距離、涵洞編號；不能控制車子移動</td>
+<td>主控</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="sec-18">5.2 IF-01　致動 PWM</h3>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>項目</th>
+<th>規定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>訊號</td>
+<td>50 Hz，脈寬 1000～2000 µs，1500 µs＝停止／正中</td>
+</tr>
+<tr>
+<td>通道</td>
+<td>通道 1＝轉向（前輪）、通道 3＝油門（後輪），沿用 ArduPilot 預設</td>
+</tr>
+<tr>
+<td>倒車</td>
+<td>涵洞內一律倒車回程，<strong>電變要能直接倒車</strong>：要設成「前進／倒車直接切換」，不能是「先煞車、再推一次才倒車」的模式</td>
+</tr>
+<tr>
+<td>低速</td>
+<td>要能在 0.1 m/s 平順爬行並停準。有感應器的無刷馬達或爬行車用電變較適合；車體組實測最低平穩速度</td>
+</tr>
+<tr>
+<td>煞車</td>
+<td>油門回中立時要停得住，在坡道入口不能溜車</td>
+</tr>
+<tr>
+<td>失效</td>
+<td>車體組保證：PWM 消失 0.5 秒內停車（驅動器設定或外加看門狗）。地面測試要實測</td>
+</tr>
+<tr>
+<td>限速</td>
+<td>驅動器端設硬體最高速，不只靠軟體</td>
+</tr>
+<tr>
+<td>非 PWM 驅動器</td>
+<td>若驅動器是 CAN 或 RS485，車體組要提供轉接，對車控仍呈現 PWM（D-3）</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="sec-19">5.3 IF-02　磁力輪速計</h3>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>項目</th>
+<th>規定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>裝在哪</td>
+<td>兩個<strong>不轉向</strong>的輪子（阿克曼車為兩後輪）</td>
+</tr>
+<tr>
+<td>原理</td>
+<td>輪轂上裝 N 極交錯磁環，每輪<strong>兩顆霍爾感測器錯開 90° 相位</strong>（正交 A/B 相，才分得出前進或倒退）。也可改用一顆磁性編碼器晶片，取它的 A/B 輸出</td>
+</tr>
+<tr>
+<td>解析度</td>
+<td>目標每計數 ≤ 2 cm。例：輪徑 30 cm（周長 94 cm）、24 極磁環、雙霍爾正交，約 48 計數／圈，每計數約 2 cm（此為示例，以實車為準）</td>
+</tr>
+<tr>
+<td>電氣</td>
+<td>進 Pixhawk AUX 腳是 <strong>3.3 V 準位</strong>。霍爾若用 5 V 供電，要用開汲極輸出、上拉到 3.3 V，不能直接灌 5 V</td>
+</tr>
+<tr>
+<td>接腳</td>
+<td>每輪 2 支訊號＋電源＋地，4 芯有遮蔽線，遠離馬達動力線</td>
+</tr>
+<tr>
+<td>參數</td>
+<td>每圈計數以實測填（推車走 10 m 量計數，不用理論值）；輪半徑和輪子位置由 <code>vehicle_geometry.yaml</code> 提供</td>
+</tr>
+<tr>
+<td>主控取得里程</td>
+<td>車控經 MAVLink 送出（IF-06）；若韌體不送出，主控改用位置累積距離（T-3）</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="sec-20">5.4 IF-06　車控 ↔ 主控 MAVLink</h3>
+<p><strong>實體</strong>：Pixhawk 6X 走乙太網 UDP；若用 6C，走 TELEM2 UART 921600 bps 接主控的 USB 轉序列埠。</p>
+<p><strong>身分</strong>：車輛系統編號 1；車控元件 1；主控元件 191（機上電腦）；地面站系統編號 255。</p>
+<p><strong>車控 → 主控</strong>（主控開機後用 SET_MESSAGE_INTERVAL 要求頻率）：</p>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>訊息</th>
+<th>頻率</th>
+<th>主控拿來做什麼</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HEARTBEAT</td>
+<td>1 Hz</td>
+<td>車控模式、是否解鎖</td>
+</tr>
+<tr>
+<td>SYSTEM_TIME</td>
+<td>1 Hz</td>
+<td>對時檢查</td>
+</tr>
+<tr>
+<td>GLOBAL_POSITION_INT</td>
+<td>10 Hz</td>
+<td>融合後位置（照片位置、等距觸發）</td>
+</tr>
+<tr>
+<td>ATTITUDE</td>
+<td>20 Hz</td>
+<td>姿態</td>
+</tr>
+<tr>
+<td>GPS_RAW_INT</td>
+<td>5 Hz</td>
+<td><strong>未經融合的 GNSS</strong>，含固定解狀態（6＝RTK 固定）與水平精度。給 ZED 地理融合用</td>
+</tr>
+<tr>
+<td>LOCAL_POSITION_NED</td>
+<td>10 Hz</td>
+<td>區域座標位置</td>
+</tr>
+<tr>
+<td>EKF_STATUS_REPORT</td>
+<td>1 Hz</td>
+<td>導航品質，差時主控把資料標記為不可信</td>
+</tr>
+<tr>
+<td>SYS_STATUS、BATTERY_STATUS</td>
+<td>1 Hz</td>
+<td>電量</td>
+</tr>
+<tr>
+<td>MISSION_CURRENT</td>
+<td>1 Hz</td>
+<td>目前航點</td>
+</tr>
+<tr>
+<td>WHEEL_DISTANCE</td>
+<td>10 Hz</td>
+<td>里程（需實測車控是否送出，T-3）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>主控 → 車控</strong>：</p>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>訊息</th>
+<th>頻率</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HEARTBEAT</td>
+<td>1 Hz</td>
+<td>主控活著。<strong>導引模式下主控心跳斷 3 秒，車控停車</strong></td>
+</tr>
+<tr>
+<td>ODOMETRY 或 VISION_POSITION_DELTA</td>
+<td>15～30 Hz</td>
+<td>ZED 視覺定位，涵洞內給車控融合（M5 才啟用，實測選一）</td>
+</tr>
+<tr>
+<td>OBSTACLE_DISTANCE</td>
+<td>10 Hz</td>
+<td>LiDAR 算出的 72 個方向最近障礙距離</td>
+</tr>
+<tr>
+<td>COMMAND_LONG：DO_PAUSE_CONTINUE</td>
+<td>事件</td>
+<td>停車拍照、拍完續行</td>
+</tr>
+<tr>
+<td>COMMAND_LONG：DO_CHANGE_SPEED</td>
+<td>事件</td>
+<td>依影像品質降速</td>
+</tr>
+<tr>
+<td>SET_POSITION_TARGET_GLOBAL_INT</td>
+<td>事件</td>
+<td>導引模式目標點（後期）</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>禁止</strong>：主控不得送 RC_CHANNELS_OVERRIDE、MANUAL_CONTROL，也不得直接改車控參數。遙控器和地面站的指令永遠優先。</p>
+<p><strong>相容既有程式</strong>：主控內寫一支小轉換程式，把 GPS_RAW_INT 轉成 NMEA GGA，送到本機 TCP 5015。現有 <code>zed_rtk_mapper</code> 的 <code>rtk_source.py</code>（tcp 模式）不用改。</p>
+<h3 id="sec-21">5.5 IF-07　時間同步</h3>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>項目</th>
+<th>規定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>時間源</td>
+<td>Pi 3B+：X20P 定位資料＋PPS（GPIO26，PMG3 已拉線）→ 車上一級時間伺服器</td>
+</tr>
+<tr>
+<td>主控</td>
+<td>向 Pi 對時，目標誤差 &lt; 1 ms；每趟任務把對時狀態寫進資料包</td>
+</tr>
+<tr>
+<td>LiDAR</td>
+<td>停車拍，不需要精確對時；用 LiDAR 原廠的時間戳記指令軟體對時即可（誤差數毫秒）</td>
+</tr>
+<tr>
+<td>時間格式</td>
+<td>所有紀錄用 UTC；檔內時間戳用整數奈秒</td>
+</tr>
+<tr>
+<td>為什麼重要</td>
+<td>車速 1 m/s 時，時間差 50 ms 就是位置差 5 cm</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="sec-22">5.6 IF-08　RTK 改正</h3>
+<ul>
+<li><strong>主要路徑（12-07 定案）</strong>：地面站軟體（例如 Mission Planner）當網路 RTK 用戶端，收到的改正經 MAVLink 送給 Pixhawk，Pixhawk 經 GPS1（J3）轉給 X20P 的 UART2。地面站用車控回報的位置上傳概略位置（虛擬基站需要，T-26）。</li>
+<li><strong>地面站怎麼上網</strong>：連車上 Wi-Fi 時經車上 4G 路由器；只用數傳時，地面站筆電自己上網。改正約 1～2 kB/s，走數傳時空中速率要 ≥ 64 kbps。</li>
+<li><strong>改正來源</strong>：<strong>測量時走國土測繪中心 e-GNSS</strong>。帳密只存在地面站軟體設定裡。</li>
+<li><strong>好處</strong>：改正和 ArduPilot 用同一條線進 X20P，不必擔心 ArduPilot 設定 X20P 後 USB 口收不到改正（原 T-2 不再需要）。</li>
+<li><strong>備援</strong>：Pi 經 4G 跑 NTRIP 寫進 X20P 的 USB 口（沿用 <code>ntrip-rtk-ops</code>）。<strong>同一時間只能有一個改正來源</strong>，平時 Pi 的 NTRIP 程式要停用。</li>
+<li><strong>待驗證</strong>：ArduPilot 自動設定 X20P 後，UART2 的 RTCM3 輸入有沒有打開（T-27，詳見介面規格書 6.9 節）。</li>
+</ul>
+<h3 id="sec-23">5.7 IF-10　Sony 相機</h3>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>項目</th>
+<th>規定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>控制</td>
+<td>USB，用 Sony 官方相機遙控開發套件（Camera Remote SDK）：快門、曝光、ISO、對焦、取回照片。α7CR 從 1.10.00 版起列在官方支援清單，官方也列出 Linux 64 位元 ARM；仍要在主控上實測（T-4）。相機韌體先更新到最新</td>
+</tr>
+<tr>
+<td>相機設定</td>
+<td><strong>關閉機身防手震</strong>（它會移動感光元件，讓鏡頭標定失準）；35 mm、f/5.6、手動 ISO、RAW＋JPG；每站自動對焦</td>
+</tr>
+<tr>
+<td>快門</td>
+<td>建議用電子快門，省下機械快門的壽命。補光燈要用直流恆流驅動、不能閃爍，否則電子快門會拍出條紋（T-15）</td>
+</tr>
+<tr>
+<td>觸發</td>
+<td>停車拍：主控依里程和車速判斷，每 0.38 m 拍一張（2.3）</td>
+</tr>
+<tr>
+<td>對焦</td>
+<td>每次停車先自動對焦再拍。光圈：方案 A 用 f/8、方案 B 用 f/5.6，可用景深見 2.5 表 2。雲台依 LiDAR 量的牆面角度自動修正到正對（≤ 2°），對焦距離和 LiDAR 比對（2.5）</td>
+</tr>
+<tr>
+<td>照明</td>
+<td>小功率常亮 LED 補光燈（≤ 30 W）；車停穩才拍，用較長快門（約 1/30～1/60 秒）和 ISO 800～1600 補光，不需要閃光燈</td>
+</tr>
+<tr>
+<td>分趟</td>
+<td>一臺相機、35 mm 定焦。方案 B（目前傾向）：雲台主軸離地 0.45 m，沿中線 1 趟，每 0.40 m 停一次、每站 13 個角度（2.5）。方案 A：每趟固定一個升降高度和車子橫向位置，共 7 趟（2.2），要升降桿、不符合限高。都寫進 photos.csv</td>
+</tr>
+<tr>
+<td>雲台（IF-16）</td>
+<td>主控經 USB 或 RS485 下角度指令並讀回實際角度。主軸繞車身前後軸，−100°～+100°（−90＝左牆、0＝頂版、+90＝右牆）；副軸前後俯仰 ±15°，用來修正車身傾斜</td>
+</tr>
+<tr>
+<td>時間戳</td>
+<td>主控記錄軟體回呼時間。拍照時車是停的，這樣就夠</td>
+</tr>
+<tr>
+<td>熱靴回授（選配）</td>
+<td>接 Pixhawk 的相機回授腳。日後若改成行進中拍才需要</td>
+</tr>
+<tr>
+<td>標定</td>
+<td>主控組負責鏡頭參數（焦距、畸變），以及 Sony 相對 ZED 的位置角度</td>
+</tr>
+<tr>
+<td>供電</td>
+<td>假電池（NP-FZ100 規格）或 USB-C 接車上電源，不靠相機電池；實測連續工作一小時（T-14）</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="sec-24">5.8 IF-11、IF-12　LiDAR 與 ZED</h3>
+<ul>
+<li>LiDAR：2D 水平掃描，裝車頭；固定 IP，原始掃描直接錄檔。掃描面以下的低矮障礙看不到，由 ZED 補前方；倒車時正後方約 90° 看不到（洞口操作員看著車退出來）。頂版高度量不到，用涵洞清單的淨高，或在洞口用雷射測距儀量一次。</li>
+<li>ZED：維持 USB 3 直插，錄影存原始格式（SVO2）。現場用 ZED 即時定位，建模留到離線做。</li>
+<li>主控組要先確認 MIC-711 的網路埠數量和 USB 3 頻寬，夠不夠同時接 ZED、Sony、LiDAR（T-5）。</li>
+</ul>
+<h3 id="sec-25">5.9 IF-13　任務資料包與成果</h3>
+<pre><code>missions/&lt;任務編號 YYYYMMDD_HHMMSS&gt;/
+  manifest.json        車號、軟體版本、對時狀態、標定檔版本、vehicle_geometry 版本
+  nav/                 車控日誌、MAVLink 紀錄、GNSS 原始觀測量
+  zed/raw.svo2
+  lidar/               原始封包
+  sony/                原始檔＋JPG
+  photos.csv           每張照片一列
+  realtime_cracks.csv  現場初篩結果
+  out/                 離線成果：3D 模型、cracks.geojson、報表
+</code></pre>
+<p><code>photos.csv</code> 欄位：</p>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>欄位</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>photo_id</td>
+<td>流水號</td>
+</tr>
+<tr>
+<td>utc_ns</td>
+<td>拍攝時間（整數奈秒）</td>
+</tr>
+<tr>
+<td>time_source</td>
+<td>software 或 feedback</td>
+</tr>
+<tr>
+<td>lat、lon、h</td>
+<td>WGS84 經緯度、橢球高</td>
+</tr>
+<tr>
+<td>e_twd97、n_twd97</td>
+<td>TWD97 TM2 平面坐標</td>
+</tr>
+<tr>
+<td>roll、pitch、yaw</td>
+<td>拍攝當下車體姿態（度）</td>
+</tr>
+<tr>
+<td>gnss_fix</td>
+<td>0～6（6＝RTK 固定）；涵洞內為 0</td>
+</tr>
+<tr>
+<td>odo_m</td>
+<td>輪速計里程（公尺）</td>
+</tr>
+<tr>
+<td>culvert_id</td>
+<td>涵洞編號</td>
+</tr>
+<tr>
+<td>dist_m</td>
+<td>從起點洞口量的縱向距離（公尺，離線重算後填入正式值）</td>
+</tr>
+<tr>
+<td>face</td>
+<td>左牆／頂版／右牆</td>
+</tr>
+<tr>
+<td>pass_id</td>
+<td>第幾趟</td>
+</tr>
+<tr>
+<td>gimbal_deg</td>
+<td>雲台主軸角度（讀回值；−90＝左牆、0＝頂版、+90＝右牆）</td>
+</tr>
+<tr>
+<td>gimbal_pitch_deg</td>
+<td>雲台副軸角度（讀回值）</td>
+</tr>
+<tr>
+<td>lateral_m</td>
+<td>相機離左牆的距離（LiDAR 量）</td>
+</tr>
+<tr>
+<td>mast_h_m</td>
+<td>相機高度（雲台主軸離地；方案 B 為定值約 0.45 m）</td>
+</tr>
+<tr>
+<td>focus_m</td>
+<td>自動對焦距離</td>
+</tr>
+<tr>
+<td>focal_mm</td>
+<td>鏡頭焦距</td>
+</tr>
+<tr>
+<td>range_m</td>
+<td>影像中心到拍攝面的距離（牆面用 LiDAR 量的離牆距離算；頂版用淨高算）</td>
+</tr>
+<tr>
+<td>gsd_mm</td>
+<td>每像素對應襯砌上幾公釐</td>
+</tr>
+<tr>
+<td>file</td>
+<td>檔名</td>
+</tr>
+</tbody>
+</table></div>
+<p>裂縫成果交兩份：</p>
+<ul>
+<li><code>cracks_culvert.geojson</code>：<strong>涵洞展開圖座標</strong>。左牆、頂版、右牆攤平成一張：x＝從起點洞口量的縱向距離（m），y＝從左牆腳沿牆面、頂版量到右牆腳的長度（m）。每條裂縫一個 LineString。這份是巡檢報告的主體。</li>
+<li><code>cracks_twd97.geojson</code>：同一批裂縫換算成 EPSG:3826（TWD97 TM2）＋高程，供 GIS 套疊。</li>
+</ul>
+<p>兩份屬性相同：<code>crack_id</code>、<code>length_m</code>、<code>max_width_mm</code>、<code>mean_width_mm</code>、<code>culvert_id</code>、<code>orientation</code>（縱向／橫向／斜向）、<code>face</code>（左牆／頂版／右牆）、<code>confidence</code>、<code>photo_ids</code>、<code>severity</code>。另附 <code>&lt;涵洞編號&gt;_unrolled.png</code>，是整座涵洞的展開影像。同一座涵洞每次巡檢都對到同一套坐標，可以比對裂縫有沒有變長、變寬。</p>
+<h3 id="sec-26">5.10 IF-14　車體幾何檔</h3>
+<p>車體組量測、版本化；車控組換算成 ArduPilot 的偏移參數（以 Pixhawk 為原點），主控組拿來做標定初值。</p>
+<pre><code class="language-yaml">version: 1
+reference_point: 後軸中心正下方地面        # 車體參考點
+axes: 前-右-下                              # x 朝車頭、y 朝右、z 朝下，單位公尺
+wheel:
+  radius_m: 0.150
+  track_m: 0.520                            # 左右輪距
+  encoders:
+    left:  {x: 0.0, y: -0.26, z: -0.15, cpr: 48}
+    right: {x: 0.0, y:  0.26, z: -0.15, cpr: 48}
+sensors:
+  pixhawk:      {x: 0.30, y: 0.00, z: -0.25, roll: 0, pitch: 0, yaw: 0}
+  gnss_ant1:    {x: 0.40, y: 0.00, z: -0.80}
+  gnss_ant2:    {x: -0.20, y: 0.00, z: -0.80}   # 雙天線時
+  zed:          {x: 0.60, y: 0.00, z: -0.70, roll: 0, pitch: 10, yaw: 0}
+  sony:         {x: 0.55, y: 0.10, z: -0.75, roll: 0, pitch: 45, yaw: 90}
+  lidar:        {x: 0.50, y: 0.00, z: -0.95, roll: 0, pitch: 0, yaw: 0}
+measured_by: &lt;姓名&gt;
+measured_on: &lt;日期&gt;
+</code></pre>
+<p>數值為示例。</p>
+<h2 id="sec-27">6. 座標與用語約定</h2>
+<ul>
+<li><strong>全域</strong>：現場一律 WGS84 經緯度＋橢球高；成果輸出 TWD97 TM2（EPSG:3826），需要時加正高。坐標轉換沿用 <code>桌面\國土TWD97坐標轉換</code>。</li>
+<li><strong>涵洞</strong>：每座涵洞第一次巡檢時，用 RTK 實測洞口角點，建立涵洞自己的坐標。縱向從業主指定的起點洞口起算；面上位置用從左牆腳沿牆面量的長度。涵洞編號沿用業主的編號。</li>
+<li><strong>車體</strong>：前-右-下，原點為車體參考點（IF-14）。</li>
+<li><strong>ZED</strong>：現有程式用「右手、Y 朝上」。主控送給車控前要轉成車控的座標（北-東-下），這個轉換由主控負責。</li>
+<li><strong>用語</strong>：寫「位置姿態」，不寫「位姿」。</li>
+</ul>
+<h2 id="sec-28">7. 安全分層</h2>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>層</th>
+<th>機制</th>
+<th>誰負責</th>
+<th>依賴主控嗎</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>車上實體急停（斷動力電）</td>
+<td>車體</td>
+<td>否</td>
+</tr>
+<tr>
+<td>1</td>
+<td>無線急停繼電器</td>
+<td>車體</td>
+<td>否</td>
+</tr>
+<tr>
+<td>2</td>
+<td>驅動器 PWM 消失自停、硬體限速</td>
+<td>車體</td>
+<td>否</td>
+</tr>
+<tr>
+<td>3</td>
+<td>車控失效保護：遙控斷、地面站斷、主控心跳斷、定位差、低電壓、電子圍籬 → 停車保持</td>
+<td>車控</td>
+<td>否</td>
+</tr>
+<tr>
+<td>4</td>
+<td>~~近距防撞感測器~~（v0.15 不裝；主控當機由第 3 層的主控心跳斷線停車）</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>5</td>
+<td>LiDAR 避障 → 車控</td>
+<td>主控＋車控</td>
+<td>是</td>
+</tr>
+<tr>
+<td>6</td>
+<td>任務速度上限 1.5 m/s</td>
+<td>車控</td>
+<td>否</td>
+</tr>
+</tbody>
+</table></div>
+<p>原則：<strong>只有車控能動馬達</strong>；任何一層失效時，車子的預設反應都是停下來。</p>
+<p>涵洞的額外要求：</p>
+<ul>
+<li><strong>沒有人跟車</strong>，操作員在洞口遠端遙控、監看。涵洞內數傳、Wi-Fi、無線急停可能變弱，M3 要在涵洞內實測三者的有效距離。斷線時車控停車保持，操作員走進涵洞接手。</li>
+<li>人行涵洞巡檢時要管制行人（暫時封閉或派人引導），作業規範由計畫主持人和業主訂。LiDAR 偵測到人在車旁 1 m 內就停車。</li>
+<li>車上要有警示燈。補光燈不可直射行人眼睛。</li>
+</ul>
+<h2 id="sec-29">8. 車上網路</h2>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>位址</th>
+<th>設備</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>192.168.10.1</td>
+<td>4G 路由器（兼 Wi-Fi，給地面站平板或筆電）</td>
+</tr>
+<tr>
+<td>192.168.10.10</td>
+<td>主控 MIC-711</td>
+</tr>
+<tr>
+<td>192.168.10.20</td>
+<td>Pi 3B+（時間伺服器；NTRIP 備援）</td>
+</tr>
+<tr>
+<td>192.168.10.30</td>
+<td>Pixhawk 6X</td>
+</tr>
+<tr>
+<td>192.168.10.40</td>
+<td>LiDAR</td>
+</tr>
+<tr>
+<td>192.168.10.100～199</td>
+<td>地面站設備（DHCP）</td>
+</tr>
+</tbody>
+</table></div>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>UDP 埠</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>14550</td>
+<td>車控 ↔ 地面站</td>
+</tr>
+<tr>
+<td>14540</td>
+<td>車控 ↔ 主控</td>
+</tr>
+<tr>
+<td>123</td>
+<td>時間服務（Pi）</td>
+</tr>
+<tr>
+<td>5015（主控本機 TCP）</td>
+<td>GGA 相容埠，給 zed_rtk_mapper</td>
+</tr>
+</tbody>
+</table></div>
+<p>涵洞內和高架橋下的 4G 可能變弱。RTK 改正只在洞外需要，資料全部存在車上，回到訊號好的地方再上傳。一座涵洞的照片約 50 GB，資料碟建議 2 TB 以上。地面站要能在沒有網際網路的情況下，直接連車上的 Wi-Fi 或數傳控制車子；但洞外要 RTK 時，地面站必須能上網（經車上 4G 路由器或自己的網路）。</p>
+<p>遠端維護：主控和 Pi 都裝 Tailscale，沿用現有 tailnet。遠端 4G 遙控與看影像是後期項目，可考慮 <code>ddsuav-rtk</code> 已定義的 DDS 型別（控制、狀態、影像）。</p>
+<h2 id="sec-30">9. 主控運算分配</h2>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>現場（Orin NX 16 GB）</th>
+<th>離線（同一台或工作站）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ZED 即時深度＋定位，HD720 30 fps</td>
+<td>整段錄影位置姿態平差、融合網格、貼圖</td>
+</tr>
+<tr>
+<td>LiDAR 錄檔＋障礙距離</td>
+<td>LiDAR 與影像聯合建模</td>
+</tr>
+<tr>
+<td>Sony 控制與存檔</td>
+<td>全解析度裂縫分割、寬度量測</td>
+</tr>
+<tr>
+<td>縮圖裂縫初篩</td>
+<td>投影到模型、TWD97 成果、報表</td>
+</tr>
+</tbody>
+</table></div>
+<p>若現場負載不夠，照 2026-10-17 設備評估升級 AGX Orin 64 GB（MIC-733-AO），程式可以直接搬過去。</p>
+<h2 id="sec-31">10. 三組如何獨立開發</h2>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>組</th>
+<th>不等別組也能測的方法</th>
+<th>替身</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>車體</td>
+<td>遙控器直接接驅動器開車；用伺服測試器測 PWM 和失效</td>
+<td>遙控器代替車控</td>
+</tr>
+<tr>
+<td>車控</td>
+<td>用 ArduPilot 電腦模擬器（SITL）跑 Rover；輪子架空台架；RTK 靜態測試</td>
+<td>模擬器代替車體</td>
+</tr>
+<tr>
+<td>主控</td>
+<td>連 ArduPilot 模擬器當假車控（同一個 UDP 埠）；用推車或手持錄資料，和現在 ZED 的作法相同</td>
+<td>模擬器代替車控</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>共用驗收工具</strong>：由車控組和主控組合寫一支 MAVLink 檢查程式，逐條確認 5.4 節的訊息有沒有到、頻率對不對、心跳斷了車控有沒有停。每次整合都先跑它。</p>
+<h2 id="sec-32">11. 里程碑（估計）</h2>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>階段</th>
+<th>週次</th>
+<th>內容</th>
+<th>完成條件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M0</td>
+<td>1～2</td>
+<td>定案第 12 節的決策，凍結 ICD v1.0</td>
+<td>三組簽認</td>
+</tr>
+<tr>
+<td>M1</td>
+<td>3～6</td>
+<td>桌上整合：Pixhawk＋Pi＋主控上網、MAVLink、對時、RTK 固定解</td>
+<td>檢查程式全過；對時誤差 &lt; 1 ms</td>
+</tr>
+<tr>
+<td>M2</td>
+<td>6～8</td>
+<td>輪子架空：PWM、輪速計方向與計數、各項失效保護</td>
+<td>第 7 節第 0～3 層逐項實測</td>
+</tr>
+<tr>
+<td>M3</td>
+<td>8～11</td>
+<td><strong>在一座人行涵洞遙控駕駛＋全套資料記錄＋停車對焦拍</strong> → 第一份涵洞展開圖與裂縫成果；拍裂縫比對卡：正拍每像素 0.15 mm（35 mm、1.4 m）和斜拍到每像素 0.35 mm（35 mm、雲台 0.45 m 的最差角度），定案解析度（D-15）</td>
+<td>不用自動駕駛就能交出成果；0.3 mm 寬的裂縫量得出來</td>
+</tr>
+<tr>
+<td>M4</td>
+<td>11～14</td>
+<td>涵洞定位：兩端 RTK＋洞內視覺、LiDAR、輪速計，離線重算；建立涵洞坐標</td>
+<td>兩端閉合差在目標內；同一座涵洞跑兩次，裂縫位置對得上</td>
+</tr>
+<tr>
+<td>M5</td>
+<td>14～17</td>
+<td>涵洞內自動行駛：沿中線 ± 0.1 m、每 0.40 m 停車拍 13 張（方案 B）</td>
+<td>一座涵洞拍完無人介入</td>
+</tr>
+<tr>
+<td>M6</td>
+<td>17～19</td>
+<td>LiDAR 避障</td>
+<td>障礙物前自動停車</td>
+</tr>
+</tbody>
+</table></div>
+<p>M3 是重點：<strong>先讓人遙控開車，就能交出巡檢成果</strong>，自動駕駛是之後加上去的。室外 RTK 自動航線只用在涵洞之間移動，優先順序較低。</p>
+<h2 id="sec-33">12. 待決事項</h2>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>編號</th>
+<th>題目</th>
+<th>建議</th>
+<th>決定者</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D-1</td>
+<td>車控韌體</td>
+<td>ArduPilot Rover</td>
+<td>車控組＋計畫主持人</td>
+</tr>
+<tr>
+<td>D-2</td>
+<td>Pixhawk 型號</td>
+<td>6X（有乙太網）</td>
+<td>車控組</td>
+</tr>
+<tr>
+<td>D-3</td>
+<td>底盤型式</td>
+<td><strong>已定（12-07）：前輪轉向，車已購入</strong>。車體組要提供：長寬高、輪徑、輪距、軸距、最小迴轉半徑、車重、載重、馬達與電變型號、轉向舵機型號、電池規格</td>
+<td>車體組</td>
+</tr>
+<tr>
+<td>D-4</td>
+<td>Sony 機型與鏡頭</td>
+<td><strong>已定（12-07）：Sony α7CR（ILCE-7CR，6100 萬像素全片幅）＋35 mm 定焦</strong>；官方遙控開發套件已支援此機型</td>
+<td>主控組</td>
+</tr>
+<tr>
+<td>D-5</td>
+<td>LiDAR 機型</td>
+<td><strong>12-07 改 2D</strong>：乙太網、水平 270°、量程 ≥ 10 m，非陸廠（例如 Hokuyo UST-10LX、SICK TiM5xx）</td>
+<td>主控組</td>
+</tr>
+<tr>
+<td>D-6</td>
+<td>巡檢對象</td>
+<td><strong>已定（12-07）：高架道路下的涵洞，拍兩側牆面和頂版</strong></td>
+<td>計畫主持人</td>
+</tr>
+<tr>
+<td>D-7</td>
+<td>航向來源</td>
+<td>洞外用磁力計，精度不夠再加雙天線；涵洞內用陀螺儀加視覺定位</td>
+<td>車控組</td>
+</tr>
+<tr>
+<td>D-8</td>
+<td>4G 方案與改正來源</td>
+<td>e-GNSS VRS；<strong>已定（12-07）：改正由地面站經 MAVLink 注入車控</strong>，Pi 的 NTRIP 為備援</td>
+<td>車控組</td>
+</tr>
+<tr>
+<td>D-9</td>
+<td>遙控方式</td>
+<td>實體遙控器＋數傳，手機虛擬搖桿只當備援</td>
+<td>車控組</td>
+</tr>
+<tr>
+<td>D-10</td>
+<td>最小要找出的裂縫寬度</td>
+<td><strong>已定（12-07）：0.3 mm；只要找出，不必量寬度</strong></td>
+<td>計畫主持人</td>
+</tr>
+<tr>
+<td>D-11</td>
+<td>一臺或多臺相機</td>
+<td><strong>已定（12-07）：一臺相機，停車分趟慢慢拍</strong></td>
+<td>主控組＋車體組</td>
+</tr>
+<tr>
+<td>D-12</td>
+<td>目標涵洞清單：編號、寬、淨高、長、位置</td>
+<td>向業主索取；決定車寬、雲台角度表和每座的作業時間</td>
+<td>計畫主持人</td>
+</tr>
+<tr>
+<td>D-13</td>
+<td>涵洞用途</td>
+<td><strong>已定（12-07）：僅供人行</strong></td>
+<td>計畫主持人</td>
+</tr>
+<tr>
+<td>D-14</td>
+<td>每座涵洞入口是坡道還是階梯</td>
+<td>有階梯就要能兩人搬運，決定車重上限</td>
+<td>計畫主持人＋車體組</td>
+</tr>
+<tr>
+<td>D-15</td>
+<td>解析度：方案 A 每像素 0.15 mm（35 mm、離牆 1.4 m、7 趟、要升降桿）或方案 B 每像素 ≤ 0.35 mm（35 mm、雲台主軸離地 0.45 m、整機 ≤ 0.60 m、1 趟、每站 13 張）</td>
+<td>傾向方案 B（方案 A 要升降桿，不符合限高）；M3 兩組都拍比對卡，看 0.3 mm 裂縫找不找得出來再定案（2.5）</td>
+<td>主控組</td>
+</tr>
+<tr>
+<td>D-16</td>
+<td>照片重疊</td>
+<td><strong>已定（12-07）：60%</strong>。目前假設前後、左右都 60%（7 趟）；若只要求前後 60%，可減為 5 趟</td>
+<td>計畫主持人</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="sec-34">13. 待驗證</h2>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>編號</th>
+<th>項目</th>
+<th>負責</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T-1</td>
+<td>ArduPilot 能否正確自動設定 X20P（經 J3、UART2），且 UART2 的 RTCM3 輸入有打開（介面規格書 T-27）</td>
+<td>車控</td>
+</tr>
+<tr>
+<td>T-2</td>
+<td>~~ArduPilot 設定 X20P 之後，USB 口還收不收得到 RTCM 改正~~（v0.13 改正改走 MAVLink，只在啟用 Pi 備援時才需要驗證）</td>
+<td>車控</td>
+</tr>
+<tr>
+<td>T-3</td>
+<td>ArduPilot 會不會經 MAVLink 送出 WHEEL_DISTANCE</td>
+<td>車控</td>
+</tr>
+<tr>
+<td>T-4</td>
+<td>α7CR 經遙控開發套件在 Jetson（ARM64）上實測：連線、自動對焦、拍照、取回照片（官方清單有列，仍要實測）</td>
+<td>主控</td>
+</tr>
+<tr>
+<td>T-5</td>
+<td>MIC-711 的網路埠和 USB 3 頻寬</td>
+<td>主控</td>
+</tr>
+<tr>
+<td>T-6</td>
+<td>PMG3 A 版裝車日曬時的 IMU 溫度</td>
+<td>車體</td>
+</tr>
+<tr>
+<td>T-7</td>
+<td>現場同時跑 ZED、LiDAR、Sony、初篩時，Orin NX 的負載</td>
+<td>主控</td>
+</tr>
+<tr>
+<td>T-8</td>
+<td>進出涵洞時，ArduPilot 能否自動切換定位來源（GNSS ↔ 視覺＋輪速），切換時位置會不會跳</td>
+<td>車控</td>
+</tr>
+<tr>
+<td>T-9</td>
+<td>涵洞內開常亮燈、兩端逆光時，ZED 視覺定位能不能穩定追蹤</td>
+<td>主控</td>
+</tr>
+<tr>
+<td>T-10</td>
+<td>高架橋下和洞口附近拿不拿得到 RTK 固定解；數傳和 Wi-Fi 在涵洞內的距離</td>
+<td>車控</td>
+</tr>
+<tr>
+<td>T-11</td>
+<td>箱形涵洞內，沿涵洞方向的距離只能靠輪速計和 ZED（2D LiDAR 只看得到兩側牆，前後方向沒有特徵）；兩者誤差多大</td>
+<td>主控</td>
+</tr>
+<tr>
+<td>T-12</td>
+<td>停車後車體晃動多久才停；常亮燈下快門要多快照片才清楚</td>
+<td>主控＋車體</td>
+</tr>
+<tr>
+<td>T-13</td>
+<td>拍裂縫寬度比對卡和現場牆面：方案 A（35 mm、1.4 m 正拍、f/8）和方案 B（35 mm、雲台 0.45 m、−64° 等斜拍角度、f/5.6～f/8）各拍，比對卡前後移 0、±10、±20、±30 cm，以及斜 5°、10°；看 0.3 mm 裂縫剩多少暗度、在混凝土紋理和髒污中找不找得出來，決定門檻和方案（2.5）</td>
+<td>主控</td>
+</tr>
+<tr>
+<td>T-14</td>
+<td>α7CR 連續作業一小時：供電、發熱、照片傳到主控的速度跟不跟得上（每張約 60 MB、約 4 秒一張）</td>
+<td>主控</td>
+</tr>
+<tr>
+<td>T-15</td>
+<td>補光燈加電子快門會不會拍出條紋</td>
+<td>主控＋車體</td>
+</tr>
+<tr>
+<td>T-16</td>
+<td>雲台轉 90°、180° 後多久停穩；重複轉到同一角度的誤差是否 ≤ 0.2°</td>
+<td>主控＋車體</td>
+</tr>
+<tr>
+<td>T-17</td>
+<td>拍頂版最靠牆的兩趟，車邊離牆約 0.35 m，遙控和自動行駛能不能穩定保持</td>
+<td>車控＋主控</td>
+</tr>
+<tr>
+<td>T-18</td>
+<td>α7CR 在平整混凝土面上自動對焦會不會失敗；能否經開發套件直接用 LiDAR 距離設定對焦</td>
+<td>主控</td>
+</tr>
+<tr>
+<td>T-19</td>
+<td>對焦包圍（同位置不同對焦拍多張再合成）能否經開發套件自動執行</td>
+<td>主控</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="sec-35">14. 既有資產對應</h2>
+<div class="tw"><table class="stack">
+<thead>
+<tr>
+<th>既有</th>
+<th>位置</th>
+<th>用在</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PMG3 v7.5 A 版（X20P＋磁力計＋氣壓計、J3 Pixhawk 接頭、PPS 拉到 GPIO26）</td>
+<td><code>電路\</code></td>
+<td>車控：GNSS、磁力計、時間源</td>
+</tr>
+<tr>
+<td>PMG3 跑 PX4 車用設定</td>
+<td><code>電路\PMG3_PX4車用\</code></td>
+<td>研發支線（小型低成本平臺）</td>
+</tr>
+<tr>
+<td>NTRIP 改正鏈（PPPMRover、str2str、DDS 中繼）</td>
+<td><code>NTRIP_RTK\</code>，skill <code>ntrip-rtk-ops</code></td>
+<td>車控：RTK 改正</td>
+</tr>
+<tr>
+<td>X20P 移動基站算航向</td>
+<td><code>NTRIP_RTK\</code>，skill <code>x20p-moving-base</code></td>
+<td>車控：雙天線航向（D-7）</td>
+</tr>
+<tr>
+<td>GNSS／IMU 組合導航濾波器（自寫 C）</td>
+<td><code>NTRIP_RTK\ddsuav-rtk\ins_gnss\</code></td>
+<td>事後精密軌跡；<strong>不進控制迴路</strong>，避免車上有兩份導航解</td>
+</tr>
+<tr>
+<td>DDS 控制、狀態、影像型別</td>
+<td><code>NTRIP_RTK\ddsuav-rtk\</code></td>
+<td>後期遠端 4G 遙控</td>
+</tr>
+<tr>
+<td>ZED 即時建圖＋RTK 融合（吃 GGA）</td>
+<td><code>ZED_3D\zed_rtk_mapper\</code></td>
+<td>主控：即時定位、地理參考</td>
+</tr>
+<tr>
+<td>ZED 離線建模與貼圖管線</td>
+<td><code>ZED_3D\</code>，skill <code>zed-texmesh</code></td>
+<td>主控：離線 3D 模型</td>
+</tr>
+<tr>
+<td>拍法結論（窄角前視會漏洞；不迴轉、倒車回程才合格；建議側向 45°、換 2.1 mm 廣角）</td>
+<td><code>ZED_3D\CLAUDE.md</code></td>
+<td>主控：ZED 架設角度、涵洞去回程規劃（倒車回程）</td>
+</tr>
+<tr>
+<td>走廊、隧道模式（分段存檔、手動曝光、入出口 fix 拉回絕對座標）</td>
+<td><code>ZED_3D\zed_rtk_mapper\README.md</code> §16</td>
+<td>主控：涵洞內即時定位與錄影</td>
+</tr>
+</tbody>
+</table></div></main></body></html>
