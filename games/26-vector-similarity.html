@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>向量相似度搜尋 — 資料結構遊戲場</title>
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+.vlabel{font-family:var(--font-sans);font-size:12px;letter-spacing:.06em;color:var(--ink-soft);font-weight:600}
+.dsgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px;margin:0 0 10px}
+.dsbox{background:var(--sunken);border-radius:8px;padding:9px 10px;display:flex;flex-direction:column;gap:6px;min-width:0}
+
+/* 查詢卡 */
+.qcard{background:var(--sunken);border-radius:8px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin-bottom:10px}
+.qtext{font-size:18.5px;font-weight:700;color:var(--ink)}
+.qvec{font-family:var(--font-mono);font-size:13.5px;color:var(--ink-soft)}
+.qvec b{color:var(--accent)}
+.qcmp{flex-basis:100%;font-size:14px;color:var(--ink)}
+.qcmp b{font-family:var(--font-mono);color:var(--accent)}
+
+/* 平面 */
+.planewrap{display:flex;justify-content:center;margin-bottom:6px}
+#plane{width:100%;max-width:470px;height:auto;background:var(--sunken);border-radius:10px;cursor:crosshair;touch-action:manipulation}
+#plane .gl{stroke:var(--line);stroke-width:1}
+#plane .ax{stroke:var(--ink-faint);stroke-width:1.5}
+#plane .tk{font-size:11px;fill:var(--ink-faint);font-family:var(--font-mono)}
+#plane .axl{font-size:12.5px;fill:var(--ink-soft);font-weight:700}
+#plane .unit{fill:none;stroke:var(--accent);stroke-width:1.2;stroke-dasharray:4 4;opacity:.7}
+#plane .pt{fill:var(--surface);stroke:var(--ink-soft);stroke-width:2}
+#plane .pl{font-size:12px;fill:var(--ink);font-weight:600;paint-order:stroke;stroke:var(--sunken);stroke-width:3px}
+#plane g[data-s="cur"] .pt{fill:var(--accent-soft);stroke:var(--accent);stroke-width:3}
+#plane g[data-s="in"] .pt{fill:var(--jade-soft);stroke:var(--jade);stroke-width:2.5}
+#plane g[data-s="out"]{opacity:.5}
+#plane g[data-s="skip"]{opacity:.28}
+#plane g[data-s="skip"] .pt{stroke-dasharray:3 3}
+#plane g[data-s="use"] .pt{fill:var(--jade);stroke:var(--jade)}
+#plane g[data-s="miss"] .pt{fill:var(--alarm-soft);stroke:var(--alarm);stroke-width:3}
+#plane .qd{fill:var(--accent);stroke:var(--surface);stroke-width:2}
+#plane .ql{font-size:13px;fill:var(--accent);font-weight:800;paint-order:stroke;stroke:var(--sunken);stroke-width:3px}
+#plane .cx{stroke:var(--ink-soft);stroke-width:2.5}
+#plane .cl{font-size:11.5px;fill:var(--ink-soft);font-weight:700;paint-order:stroke;stroke:var(--sunken);stroke-width:3px}
+#plane g.cent[data-p="on"] .cx{stroke:var(--accent)}
+#plane g.cent[data-p="on"] .cl{fill:var(--accent)}
+#plane g.cent[data-p="off"]{opacity:.35}
+#plane .vq{stroke:var(--accent);stroke-width:2.2}
+#plane .vp{stroke:var(--jade);stroke-width:2.2}
+#plane .dl{stroke:var(--accent);stroke-width:2;stroke-dasharray:6 4}
+#plane .arc{fill:none;stroke:var(--ink-soft);stroke-width:1.5}
+#plane .ml{font-size:12.5px;font-weight:800;fill:var(--ink);paint-order:stroke;stroke:var(--sunken);stroke-width:4px}
+.planehint{font-size:12.5px;color:var(--ink-soft);text-align:center;margin:0 0 10px}
+
+/* 資料清單 */
+.dlist{display:flex;flex-direction:column;gap:4px}
+.drow{display:grid;grid-template-columns:36px minmax(0,1fr) 92px 50px 66px 72px;gap:8px;align-items:center;
+  padding:5px 8px;border-radius:6px;background:var(--surface-2);border:1.5px solid transparent;font-size:14px}
+.drow.head{background:transparent;font-size:12px;color:var(--ink-soft);font-weight:700;padding-top:0;padding-bottom:0}
+.drow .id{font-family:var(--font-mono);font-weight:700;color:var(--ink-soft)}
+.drow .tx{color:var(--ink);min-width:0}
+.drow .mono{font-family:var(--font-mono);font-size:12.5px;color:var(--ink-soft)}
+.drow .sc{font-family:var(--font-mono);font-size:13px;font-weight:700;color:var(--ink)}
+.drow .st{font-size:12px;font-weight:700;text-align:right;color:var(--ink-faint)}
+.drow[data-s="cur"]{border-color:var(--accent);background:var(--accent-soft)}
+.drow[data-s="cur"] .st{color:var(--accent)}
+.drow[data-s="in"]{background:var(--jade-soft)}
+.drow[data-s="in"] .st{color:var(--jade)}
+.drow[data-s="out"]{opacity:.6}
+.drow[data-s="skip"]{opacity:.4}
+.drow[data-s="use"]{background:var(--jade-soft);border-color:var(--jade)}
+.drow[data-s="use"] .st{color:var(--jade)}
+.drow[data-s="miss"]{background:var(--alarm-soft);border-color:var(--alarm)}
+.drow[data-s="miss"] .st{color:var(--alarm)}
+@media (max-width:640px){
+  .drow{grid-template-columns:32px minmax(0,1fr) 62px 64px}
+  .drow .vc,.drow .ln{display:none}
+}
+
+/* 堆積與結果 */
+.hrow{display:flex;gap:5px;flex-wrap:wrap}
+.hcell{display:flex;flex-direction:column;align-items:center;min-width:60px;padding:4px 6px;border-radius:6px;
+  background:var(--surface);font-family:var(--font-mono);font-size:12.5px;font-weight:700;color:var(--ink)}
+.hcell small{font-size:10.5px;color:var(--ink-faint);font-weight:600}
+.hcell.top{outline:2px solid var(--accent)}
+.hint{font-size:13.5px;color:var(--ink-soft)}
+.rline{font-size:13.5px;color:var(--ink);line-height:1.7}
+.rline b{font-family:var(--font-mono)}
+.rline .miss{color:var(--alarm);font-weight:700}
+
+/* 設定列 */
+.ctl input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent)}
+
+/* 定義圖 */
+.fig text{font-size:12px;fill:var(--ink)}
+.fig .o{fill:var(--ink-soft)}
+.fig .v1{stroke:var(--accent);stroke-width:3;stroke-linecap:round}
+.fig .v2{stroke:var(--jade);stroke-width:3;stroke-linecap:round}
+.fig .e1{fill:var(--accent)}
+.fig .e2{fill:var(--jade)}
+.fig .an{fill:none;stroke:var(--ink-soft);stroke-width:1.5}
+
+/* ===== 教學層級（同 25 關）：橘＝必懂、綠＝與遊戲的對應、紅＝易錯、灰＝延伸 ===== */
+.fml{font-family:var(--font-mono);font-size:14px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;
+  color:var(--ink);background:var(--sunken);border-radius:8px;padding:10px 12px}
+.fml.key{font-size:16px;font-weight:700;background:var(--accent-soft);border-left:3px solid var(--accent);border-radius:0 8px 8px 0}
+.check .ans>*+*{margin-top:10px}
+.hero .lede{font-size:16.5px;color:var(--ink);max-width:44em}
+.sec{padding:44px 0}
+.sec-num{font-size:15px;margin-top:6px;background:var(--accent);color:var(--surface)}
+.sec-head h2{font-size:clamp(23px,3.4vw,30px)}
+.sec-head .sub{font-size:14.5px;color:var(--ink-soft);margin-top:4px}
+.block{gap:12px}
+.block h3{font-size:19px;line-height:1.4}
+.block h4{font-size:16px;font-weight:800;margin-top:12px}
+.block p,.steps li,.bullets li{font-size:15px;line-height:1.8;color:var(--ink)}
+.block>p,.block>ul,.block>ol,.fig figcaption{max-width:44em}
+.steps li::before{top:4px}
+.bullets li::before{top:11px}
+.steps li b,.bullets li b{font-weight:800}
+.block[data-lv="core"]{border-left:4px solid var(--accent);box-shadow:var(--shadow)}
+.block[data-lv="core"]>h3{font-size:21px}
+.block[data-lv="core"]>h3::after,.block[data-lv="deep"]>h3::after{
+  display:inline-block;margin-left:10px;padding:1px 8px;border-radius:5px;
+  font-size:12px;font-weight:700;letter-spacing:.06em;vertical-align:3px}
+.block[data-lv="core"]>h3::after{content:"必懂";background:var(--accent);color:var(--surface)}
+.block[data-lv="deep"]{background:transparent;border-style:dashed;border-color:var(--line)}
+.block[data-lv="deep"]>h3{font-size:16.5px;color:var(--ink-soft)}
+.block[data-lv="deep"]>h3::after{content:"延伸";background:var(--surface-2);color:var(--ink-soft)}
+.block[data-lv="deep"] p,.block[data-lv="deep"] li{font-size:14px;color:var(--ink-soft)}
+.defbox .defline{font-size:19px}
+.defbox p{font-size:15px;color:var(--ink)}
+table{font-size:14.5px}
+thead th{font-family:var(--font-sans);font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--ink-soft);text-transform:none}
+th,td{padding:9px 12px;line-height:1.65}
+.callout .txt{font-size:14.5px;line-height:1.75;color:var(--ink)}
+.callout .tag{font-family:var(--font-sans);font-size:12px;letter-spacing:.06em;margin-top:2px;align-self:flex-start}
+.term .tn{font-size:16px}
+.term .tn small{font-size:12px;color:var(--ink-soft)}
+.term .td{font-size:14.5px;color:var(--ink)}
+.term .ta{font-size:13.5px;color:var(--ink-soft)}
+.term .ta::before{content:"本關　";color:var(--jade)}
+.fig figcaption{font-size:14px;color:var(--ink)}
+.check summary{font-size:15px}
+.check .ans{font-size:15px;line-height:1.8;color:var(--ink)}
+pre.code{font-size:13px;color:var(--ink)}
+pre.code i{color:color-mix(in srgb,var(--jade) 85%,var(--ink))}
+.panel-title{font-family:var(--font-sans);font-size:13px;letter-spacing:.06em;color:var(--ink-soft)}
+.bar-label{font-family:var(--font-sans);font-size:12.5px;letter-spacing:.06em;color:var(--ink-soft)}
+.say-title{font-size:17px;font-weight:800}
+.say-text{font-size:15px;line-height:1.7;color:var(--ink)}
+.algo-doc{font-size:14px}
+.algo-all li .doc{font-size:13.5px}
+.stat .k{font-family:var(--font-sans);font-size:11.5px;letter-spacing:.04em;color:var(--ink-soft);text-transform:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font-size:13.5px;color:var(--ink-soft)}
+.legend b{color:var(--ink)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:12px;height:12px;border-radius:3px;flex:0 0 auto}
+.hero,.sec-head,.sec-body{zoom:1.15}
+@media (max-width:600px){.hero,.sec-head,.sec-body{zoom:1.05}}
+</style>
+</head>
+<body>
+
+<nav class="sitebar">
+  <div class="wrap">
+    <a class="home" href="../index.html">← 資料結構遊戲場</a>
+    <span class="crumb">26 · 向量相似度搜尋</span>
+    <div class="jump">
+      <a href="#s0"><span class="n">00</span>定義</a>
+      <a href="#s1"><span class="n">01</span>玩法</a>
+      <a href="#s2"><span class="n">02</span>遊戲</a>
+      <a href="#s3"><span class="n">03</span>原理</a>
+      <a href="#s4"><span class="n">04</span>程式</a>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap">
+
+  <header class="hero">
+    <p class="eyebrow">Game 26 · Vector Similarity Search</p>
+    <h1>向量相似度搜尋</h1>
+    <p class="lede">25 關的 RAG 把問題和文件都變成向量，再挑出「最像」的幾段。這一關把「最像」拆開來看：同一組向量，用內積、歐氏距離、餘弦相似度三種量法，排出來的名次可能完全不同；資料一多，一筆一筆比太慢，就要靠分群索引先縮小範圍，代價是可能漏掉真正最像的那一筆。</p>
+    <div class="facts">
+      <div class="fact"><span>核心結構</span><b>向量＋堆積＋分群索引</b></div>
+      <div class="fact"><span>難度</span><b>進階</b></div>
+      <div class="fact"><span>時間</span><b>O(n·d + n log k)</b></div>
+      <div class="fact"><span>空間</span><b>O(n·d)</b></div>
+      <div class="fact"><span>先備知識</span><b>13 堆積、25 RAG</b></div>
+    </div>
+    <div class="legend" aria-label="閱讀指引">
+      <b>閱讀指引</b>
+      <span><i style="background:var(--accent)"></i>橘色：必懂的定義與觀念</span>
+      <span><i style="background:var(--jade)"></i>綠色：與遊戲的對應</span>
+      <span><i style="background:var(--alarm)"></i>紅色：易錯與限制</span>
+      <span><i style="background:var(--ink-faint)"></i>灰色虛線：延伸內容，初讀可略過</span>
+    </div>
+  </header>
+
+  <!-- ============ 00 定義 ============ -->
+  <section class="sec" id="s0">
+    <div class="sec-head">
+      <span class="sec-num">00</span>
+      <div>
+        <h2>先搞懂：向量相似度到底在比什麼</h2>
+        <p class="sub">沒學過程式也看得懂。先把名詞和定義弄清楚，後面的遊戲才不會霧煞煞。</p>
+      </div>
+    </div>
+    <div class="sec-body">
+      <div class="block" data-lv="core">
+        <h3>一句話定義</h3>
+        <div class="defbox">
+          <span class="deftag">DEFINITION · 定義</span>
+          <div class="defline">向量相似度搜尋是 <em>把每筆資料表示成一串數字（向量），再用一種量法找出和查詢向量最接近的 k 筆</em>。</div>
+          <p>白話補一句：電腦看不懂「意思」，但會比數字。只要「意思相近的東西，向量也相近」，找相似的意思就變成找相近的數字。</p>
+        </div>
+        <div class="callout" data-k="key"><span class="tag">目的</span><span class="txt">搜尋、推薦、RAG 都要回答同一個問題：「和這個最像的是哪幾個？」就像在地圖上找離你最近的幾家餐廳，只是這張地圖有幾百個方向。</span></div>
+      </div>
+
+      <div class="block">
+        <h3>先認識這些詞（照順序讀，後面的詞會用到前面的）</h3>
+        <div class="terms">
+          <div class="term">
+            <div class="tn">向量 <small>vector</small></div>
+            <div class="td">一串有順序的數字，例如 (1.2, 0.3)。每一格代表一個特徵的強弱。</div>
+            <div class="ta">每筆資料是 2 格：第 1 格是「寵物」程度，第 2 格是「交通」程度，畫成平面上的一個點。</div>
+          </div>
+          <div class="term">
+            <div class="tn">維度 <small>dimension, d</small></div>
+            <div class="td">向量有幾格。真實的文字向量常有 768 或 1536 維。</div>
+            <div class="ta">d = 2，才畫得出來。道理和幾百維完全一樣。</div>
+          </div>
+          <div class="term">
+            <div class="tn">長度 <small>norm, |a|</small></div>
+            <div class="td">從原點走到這個點的直線距離，√(每格平方相加)。</div>
+            <div class="ta">「貓咪飼養大全」是長文，提到很多次寵物，所以向量很長（4.64）；「貓」只有 1.24。</div>
+          </div>
+          <div class="term">
+            <div class="tn">內積 <small>dot product, a·b</small></div>
+            <div class="td">兩個向量對應的格子相乘再加總。方向越一致、長度越長，內積越大。</div>
+            <div class="ta">分數越大越像，但長向量天生占便宜（第 3 關）。</div>
+          </div>
+          <div class="term">
+            <div class="tn">歐氏距離 <small>Euclidean distance</small></div>
+            <div class="td">兩個點之間拉一條直線的長度。距離越小越像。</div>
+            <div class="ta">平面上的虛線長度。方向一樣但長度差很多，距離還是很遠（第 2 關）。</div>
+          </div>
+          <div class="term">
+            <div class="tn">餘弦相似度 <small>cosine similarity</small></div>
+            <div class="td">只看兩個向量的夾角：內積 ÷ (兩個長度相乘)。方向相同是 1，垂直是 0，相反是 −1。</div>
+            <div class="ta">從原點畫出兩支箭頭，看夾角大小（第 1 關）。</div>
+          </div>
+          <div class="term">
+            <div class="tn">正規化 <small>normalization</small></div>
+            <div class="td">把向量除以自己的長度，變成長度 1，只留下方向。</div>
+            <div class="ta">打開「正規化」，所有點都會落在半徑 1 的圓上（第 4 關）。</div>
+          </div>
+          <div class="term">
+            <div class="tn">k 近鄰 <small>k-nearest neighbors, kNN</small></div>
+            <div class="td">和查詢最像的前 k 筆資料。</div>
+            <div class="ta">用堆積邊看邊留：找最大的 k 個用最小堆積，找最小的 k 個用最大堆積。</div>
+          </div>
+          <div class="term">
+            <div class="tn">暴力搜尋 <small>brute-force / flat search</small></div>
+            <div class="td">每一筆都算一次分數，保證找到正確答案，但資料越多越慢。</div>
+            <div class="ta">「索引」選「暴力搜尋」，10 個點全部算過。</div>
+          </div>
+          <div class="term">
+            <div class="tn">分群索引 <small>IVF, inverted file index</small></div>
+            <div class="td">事先把資料分成幾群、算出每群的中心；查詢時先比中心，只搜最近的幾群。</div>
+            <div class="ta">C1 寵物群、C2 交通群、C3 混合群，中心畫成 ✕（第 6、7 關）。</div>
+          </div>
+          <div class="term">
+            <div class="tn">近似最近鄰 <small>ANN, approximate nearest neighbor</small></div>
+            <div class="td">犧牲一點正確性換速度的搜尋法。分群索引就是其中一種。</div>
+            <div class="ta">只搜 1 群時，真正最像的點剛好在沒搜的那一群，就漏掉了。</div>
+          </div>
+          <div class="term">
+            <div class="tn">召回率 <small>recall@k</small></div>
+            <div class="td">近似搜尋找到的前 k 名，有幾個真的在正確答案的前 k 名裡。</div>
+            <div class="ta">右側統計的「召回率」，1/2 代表兩個只對一個。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="block">
+        <h3>看圖判斷：用餘弦相似度比，哪些算「很像」？</h3>
+        <div class="figs">
+          <figure class="fig" data-k="ok"><svg viewBox="0 0 220 140" aria-hidden="true">
+            <circle class="o" cx="24" cy="118" r="4"/>
+            <line class="v2" x1="24" y1="118" x2="200" y2="30"/><circle class="e2" cx="200" cy="30" r="5"/>
+            <line class="v1" x1="24" y1="118" x2="90" y2="85"/><circle class="e1" cx="90" cy="85" r="5"/>
+            <text x="120" y="96">一長一短</text></svg>
+            <figcaption><b class="verdict">✔ 很像。</b>方向完全相同，只是長短不同。餘弦只看方向，等於 1。</figcaption></figure>
+          <figure class="fig" data-k="ok"><svg viewBox="0 0 220 140" aria-hidden="true">
+            <circle class="o" cx="24" cy="118" r="4"/>
+            <line class="v1" x1="24" y1="118" x2="196" y2="62"/><circle class="e1" cx="196" cy="62" r="5"/>
+            <line class="v2" x1="24" y1="118" x2="170" y2="28"/><circle class="e2" cx="170" cy="28" r="5"/>
+            <path class="an" d="M74 102 A52 52 0 0 0 68 91"/><text x="84" y="92">約 14°</text></svg>
+            <figcaption><b class="verdict">✔ 像。</b>夾角很小，餘弦約 0.97。</figcaption></figure>
+          <figure class="fig" data-k="no"><svg viewBox="0 0 220 140" aria-hidden="true">
+            <circle class="o" cx="24" cy="118" r="4"/>
+            <line class="v1" x1="24" y1="118" x2="196" y2="118"/><circle class="e1" cx="196" cy="118" r="5"/>
+            <line class="v2" x1="24" y1="118" x2="24" y2="16"/><circle class="e2" cx="24" cy="16" r="5"/>
+            <path class="an" d="M54 118 A30 30 0 0 0 24 88"/><text x="52" y="92">90°</text></svg>
+            <figcaption><b class="verdict">✘ 不像。</b>互相垂直，餘弦 = 0，兩者沒有共同的特徵。</figcaption></figure>
+          <figure class="fig" data-k="no"><svg viewBox="0 0 220 140" aria-hidden="true">
+            <circle class="o" cx="110" cy="80" r="4"/>
+            <line class="v1" x1="110" y1="80" x2="200" y2="80"/><circle class="e1" cx="200" cy="80" r="5"/>
+            <line class="v2" x1="110" y1="80" x2="24" y2="80"/><circle class="e2" cx="24" cy="80" r="5"/>
+            <text x="82" y="62">180°</text></svg>
+            <figcaption><b class="verdict">✘ 最不像。</b>方向相反，餘弦 = −1。</figcaption></figure>
+        </div>
+      </div>
+
+      <div class="block">
+        <h3>容易搞混的幾件事</h3>
+        <div class="tablewrap"><table>
+          <thead><tr><th>常被搞混的東西</th><th>一樣嗎？</th><th>差在哪</th></tr></thead>
+          <tbody>
+            <tr><td>距離 vs 相似度</td><td class="verdict no">不一樣</td><td>距離越<b>小</b>越像；相似度（內積、餘弦）越<b>大</b>越像。取前 k 名時，堆積的方向也要跟著反過來。</td></tr>
+            <tr><td>餘弦 vs 內積</td><td class="verdict no">一般不一樣</td><td>內積 = 餘弦 × 兩個長度。向量都正規化成長度 1 之後，兩者才相等。</td></tr>
+            <tr><td>歐氏距離 vs 餘弦</td><td class="verdict no">一般不一樣</td><td>歐氏距離把長度差也算進去，餘弦完全不管長度。正規化之後，兩者排出的名次相同。</td></tr>
+            <tr><td>暴力搜尋 vs 分群索引</td><td class="verdict no">不一樣</td><td>暴力搜尋保證正確但慢；分群索引快很多，但可能漏掉真正最像的資料。</td></tr>
+            <tr><td>25 關的 top-k vs 本關</td><td class="verdict ok">同一個想法</td><td>都是邊看邊用堆積留下前 k 名。本關多了「換量法」和「先縮小範圍」兩件事。</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+
+      <div class="block">
+        <h3>自我檢查（先自己想，再點開看答案）</h3>
+        <div class="check">
+          <details><summary>(3, 4) 的長度是多少？</summary><div class="ans">√(3² + 4²) = √25 = 5。</div></details>
+          <details><summary>(1, 0) 和 (5, 0) 的餘弦相似度是多少？歐氏距離呢？</summary><div class="ans">餘弦 = 1，因為方向完全相同；歐氏距離 = 4。同一對向量，一個說「一模一樣」，一個說「差很遠」。</div></details>
+          <details><summary>要找「距離最小」的 3 筆，該用最小堆積還是最大堆積？</summary><div class="ans">最大堆積。堆頂放目前 3 名裡距離最大、最容易被換掉的那一筆，新資料只要比堆頂近就換掉它。</div></details>
+          <details><summary>分群索引為什麼可能找錯？</summary><div class="ans">它只搜和查詢最近的幾群。如果真正最像的資料被分在另一群（常發生在兩群的交界附近），這次根本不會被算到。</div></details>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 01 玩法 ============ -->
+  <section class="sec" id="s1">
+    <div class="sec-head">
+      <span class="sec-num">01</span>
+      <div>
+        <h2>怎麼玩・你會學到什麼</h2>
+        <p class="sub">先看這一段，再往下玩。</p>
+      </div>
+    </div>
+    <div class="sec-body">
+      <div class="cols">
+        <div class="block">
+          <h3>怎麼玩</h3>
+          <p>平面上有 10 筆資料（點）和一個查詢 Q（橘色菱形）。橫軸是「寵物」程度，縱軸是「交通」程度。程式一筆一筆算分數，用堆積留下前 k 名。</p>
+          <h4>演示模式</h4>
+          <ol class="steps">
+            <li>挑一個<b>關卡</b>，或在上方換量法、k、正規化、索引。</li>
+            <li>按 <b>下一步</b>，看目前比對的點、算出的分數、堆積怎麼變。</li>
+            <li><b>點平面任一處</b>可以把查詢 Q 移過去，自己找反例。</li>
+          </ol>
+          <h4>闖關模式</h4>
+          <ol class="steps">
+            <li>每一步先問你：分數越大越好嗎？這筆進得了前 k 名嗎？要先搜哪一群？</li>
+            <li>答對得分，連對加分；答錯立刻說明理由。</li>
+          </ol>
+          <div class="callout" data-k="key">
+            <span class="tag">操作</span>
+            <span class="txt">鍵盤 <b>→</b> 下一步、<b>←</b> 上一步、<b>空白鍵</b> 播放／暫停。</span>
+          </div>
+        </div>
+        <div class="block">
+          <h3>你會學到什麼</h3>
+          <ul class="bullets">
+            <li><b>三種量法</b> —— 內積、歐氏距離、餘弦怎麼算，以及為什麼同一個查詢會排出不同名次。</li>
+            <li><b>長度的影響</b> —— 內積偏愛長向量，歐氏距離懲罰長向量，餘弦不管長度。</li>
+            <li><b>正規化</b> —— 長度都變成 1 之後，三種量法的名次一致；所以實務上常先正規化，再用最便宜的內積。</li>
+            <li><b>堆積的方向</b> —— 找最大的 k 個用最小堆積，找最小的 k 個用最大堆積。</li>
+            <li><b>分群索引</b> —— 先比群中心再只搜幾群，用召回率換速度。</li>
+            <li><b>複雜度</b> —— 暴力搜尋每次查詢 O(n·d + n log k)；分群索引約 O(c·d + nprobe·(n/c)·d)。</li>
+          </ul>
+          <div class="callout" data-k="ok">
+            <span class="tag">建議順序</span>
+            <span class="txt">第 1～3 關用同一個查詢比較三種量法，第 4 關看正規化如何讓它們一致，第 5 關練最大堆積，第 6、7 關看分群索引如何漏掉、又如何找回。</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 02 遊戲 ============ -->
+  <section class="sec" id="s2">
+    <div class="sec-head">
+      <span class="sec-num">02</span>
+      <div>
+        <h2>開始玩</h2>
+        <p class="sub">選關卡 → 一步一步走 → 看分數、堆積、群怎麼變化。</p>
+      </div>
+    </div>
+    <div class="sec-body">
+
+      <div class="bar">
+        <span class="bar-label">模式</span>
+        <div class="modes" role="tablist" aria-label="模式">
+          <button class="mode-btn is-on" data-mode="demo" role="tab" aria-selected="true">演示模式</button>
+          <button class="mode-btn" data-mode="quiz" role="tab" aria-selected="false">闖關模式</button>
+        </div>
+      </div>
+
+      <div class="bar">
+        <span class="bar-label">設定</span>
+        <div class="ctl">
+          <label for="mSel">量法</label>
+          <select id="mSel"><option value="cos">餘弦相似度</option><option value="l2">歐氏距離</option><option value="dot">內積</option></select>
+        </div>
+        <div class="ctl">
+          <label for="kSel">k</label>
+          <select id="kSel"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+        </div>
+        <div class="ctl">
+          <input type="checkbox" id="normChk"><label for="normChk">正規化</label>
+        </div>
+        <div class="ctl">
+          <label for="ixSel">索引</label>
+          <select id="ixSel"><option value="0">暴力搜尋</option><option value="1">分群：搜 1 群</option><option value="2">分群：搜 2 群</option></select>
+        </div>
+      </div>
+
+      <div class="bar">
+        <span class="bar-label">關卡</span>
+        <div class="chips" id="chips"></div>
+      </div>
+
+      <div class="game">
+        <div class="panel">
+          <div class="panel-head">
+            <h3 class="panel-title">二維向量平面</h3>
+            <span class="panel-note">真實向量有幾百維，這裡用 2 維才畫得出來</span>
+          </div>
+
+          <div class="qcard">
+            <span class="vlabel">QUERY</span>
+            <span class="qtext" id="qText"></span>
+            <span class="qvec" id="qVec"></span>
+            <span class="qcmp" id="qCmp"></span>
+          </div>
+
+          <div class="planewrap"><svg id="plane" viewBox="0 0 440 440" role="img" aria-label="向量平面"></svg></div>
+          <p class="planehint">點平面任一處，可以把查詢 Q 移到那裡。</p>
+
+          <div class="dsgrid">
+            <div class="dsbox">
+              <div class="vlabel" id="heapLabel">HEAP · 目前前 k 名</div>
+              <div class="hrow" id="heap"></div>
+              <div class="hint" id="heapHint"></div>
+            </div>
+            <div class="dsbox">
+              <div class="vlabel">RESULT · 結果與正確答案</div>
+              <div class="rline" id="result">全部看完才知道。</div>
+            </div>
+          </div>
+
+          <div class="dlist" id="dlist"></div>
+
+          <div class="controls">
+            <button class="btn" id="btnPrev" type="button">← 上一步</button>
+            <button class="btn btn-primary" id="btnNext" type="button">下一步 <span class="kbd">→</span></button>
+            <button class="btn" id="btnPlay" type="button">▶ 自動播放</button>
+            <button class="btn" id="btnReset" type="button">↺ 重來</button>
+            <div class="progress"><i id="progBar"></i></div>
+            <span class="step-count" id="stepCount">0 / 0</span>
+          </div>
+
+          <div class="quiz" id="quiz">
+            <div class="score">
+              <div><b id="sScore">0</b><span>分數</span></div>
+              <div><b id="sStreak">0</b><span>連對</span></div>
+              <div><b id="sAcc">—</b><span>正確率</span></div>
+            </div>
+            <p class="quiz-q" id="quizQ"></p>
+            <div class="quiz-opts" id="quizOpts"></div>
+          </div>
+
+          <div class="say" id="say" data-k="start" aria-live="polite">
+            <span class="say-badge" id="sayBadge">START</span>
+            <div class="say-body">
+              <div class="say-title" id="sayTitle">選一個關卡開始</div>
+              <div class="say-text" id="sayText">按「下一步」一格一格走。</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="game-side">
+          <div class="panel">
+            <div class="panel-head">
+              <h3 class="panel-title">統計</h3>
+              <span class="panel-note" id="stNote"></span>
+            </div>
+            <div class="stats">
+              <div class="stat" data-k="hot"><div class="k">已計算</div><div class="v" id="stCnt">0</div></div>
+              <div class="stat" data-k="start"><div class="k">資料筆數</div><div class="v" id="stN">10</div></div>
+              <div class="stat" data-k="ok"><div class="k">k</div><div class="v" id="stK">2</div></div>
+              <div class="stat" data-k="no"><div class="k">召回率</div><div class="v" id="stRec">—</div></div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <h3 class="panel-title">歷程</h3>
+              <span class="panel-note" id="logNote"></span>
+            </div>
+            <ol class="log" id="log"><li class="log-empty">還沒開始。</li></ol>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel algo-panel">
+        <div class="panel-head">
+          <h3 class="panel-title">搜尋（C++）——玩到哪，亮到哪</h3>
+          <span class="panel-note">O(n·d + n log k)</span>
+        </div>
+        <ol class="algo" id="algo"></ol>
+        <div class="algo-doc idle" id="algoDoc">
+          <span class="ln" id="algoDocLn">—</span>
+          <span id="algoDocTxt">按「下一步」後，這裡會說明目前亮起的程式行。</span>
+        </div>
+        <details class="algo-all" open>
+          <summary>程式逐行說明</summary>
+          <ol id="algoAll"></ol>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 03 原理 ============ -->
+  <section class="sec" id="s3">
+    <div class="sec-head">
+      <span class="sec-num">03</span>
+      <div>
+        <h2>這個功能是怎麼做到的</h2>
+        <p class="sub">從問題定義走到完整演算法，中間每一個判斷為什麼非要不可。</p>
+      </div>
+    </div>
+    <div class="sec-body">
+
+      <div class="block">
+        <h3>問題定義</h3>
+        <p>給 n 筆 d 維向量 v<sub>1</sub>…v<sub>n</sub>、一個查詢向量 q、一個正整數 k，找出和 q「最像」的 k 筆。「最像」要先選一種量法才有意義。</p>
+        <div class="tablewrap"><table>
+          <thead><tr><th>量法</th><th class="mono">算式</th><th>越像時</th><th>在不在乎長度</th></tr></thead>
+          <tbody>
+            <tr><td><b>內積</b></td><td class="mono">a·b = Σ aⱼbⱼ</td><td>越大</td><td>在乎，越長越大</td></tr>
+            <tr><td><b>歐氏距離</b></td><td class="mono">√Σ (aⱼ−bⱼ)²</td><td>越小</td><td>在乎，長度差也算距離</td></tr>
+            <tr><td><b>餘弦相似度</b></td><td class="mono">a·b ÷ (|a|·|b|)</td><td>越大（最大 1）</td><td>不在乎，只看方向</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+
+      <div class="block" data-lv="core">
+        <h3>先破除一個直覺：「分數最高就是最像」</h3>
+        <p>同一個查詢「我想養貓」(2.0, 0.5)，三種量法的前 2 名（遊戲第 1～3 關）：</p>
+        <div class="tablewrap"><table>
+          <thead><tr><th>量法</th><th>第 1 名</th><th>第 2 名</th><th>問題出在哪</th></tr></thead>
+          <tbody>
+            <tr><td>餘弦</td><td>P1 貓（1.000）</td><td>P3 貓咪飼養大全（0.993）</td><td>—（只看方向，最符合直覺）</td></tr>
+            <tr><td>歐氏距離</td><td>P4 寵物店（0.70）</td><td>P1 貓（0.82）</td><td>P3 方向幾乎一樣，卻因為太長、距離 2.60 而落榜</td></tr>
+            <tr><td>內積</td><td>P3 貓咪飼養大全（9.50）</td><td>P10 寵物搬家服務（8.60）</td><td>P10 一半在講交通，只因為向量長就擠進來；最像的 P1 只有 2.55</td></tr>
+          </tbody>
+        </table></div>
+        <div class="callout" data-k="no">
+          <span class="tag">易錯</span>
+          <span class="txt">「分數最高」只是在某一種量法下最高。量法沒選對，長文件、重複很多次關鍵字的資料就會被高估或低估。</span>
+        </div>
+      </div>
+
+      <div class="block" data-lv="core">
+        <h3>關鍵觀察：正規化之後，三種量法變成同一件事</h3>
+        <p>把每個向量除以自己的長度（â = a ÷ |a|），長度都變成 1。這時：</p>
+        <div class="fml key">â·b̂ = cos(a, b)
+|â − b̂|² = |â|² + |b̂|² − 2 â·b̂ = 2 − 2·cos(a, b)</div>
+        <p>內積直接等於餘弦；距離的平方是「2 減掉兩倍餘弦」，餘弦越大、距離越小。所以三種量法排出的名次完全相同（遊戲第 4 關）。</p>
+        <div class="callout" data-k="key">
+          <span class="tag">所以</span>
+          <span class="txt">實務上常在存進資料庫前就先正規化，查詢時只算內積：內積只要乘加，不用開根號、不用除法，最快。</span>
+        </div>
+      </div>
+
+      <div class="block">
+        <h3>演算法：暴力搜尋＋堆積</h3>
+        <ol class="steps">
+          <li><b>算查詢向量</b> —— 需要的話先正規化。</li>
+          <li><b>準備大小 k 的堆積</b> —— 相似度（越大越好）用最小堆積；距離（越小越好）用最大堆積。堆頂永遠是「留下來的裡面最差的」。</li>
+          <li><b>逐筆計算分數</b> —— 堆積沒滿就直接放；滿了就和堆頂比，比堆頂好才換掉堆頂。</li>
+          <li><b>全部看完</b> —— 把堆積裡的 k 筆由好到壞排好，就是答案。</li>
+        </ol>
+        <div class="callout" data-k="no">
+          <span class="tag">最常漏</span>
+          <span class="txt">換成歐氏距離時忘了把堆積反過來。堆頂若放最小距離，會把最好的那筆丟掉、留下最差的。</span>
+        </div>
+      </div>
+
+      <div class="block">
+        <h3>手算一次（第 1 關：餘弦，k = 2）</h3>
+        <p>查詢 q = (2.0, 0.5)，|q| = 2.06。最小堆積的堆頂是留下來的兩筆裡分數較低的。</p>
+        <div class="tablewrap"><table>
+          <thead><tr><th class="mono">點</th><th class="mono">v</th><th class="mono">|v|</th><th class="mono">q·v</th><th class="mono">cos</th><th>動作</th><th class="mono">堆積（由高到低）</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">P1 貓</td><td class="mono">(1.2, 0.3)</td><td class="mono">1.24</td><td class="mono">2.55</td><td class="mono">1.000</td><td>沒滿，放入</td><td class="mono">P1</td></tr>
+            <tr><td class="mono">P2 狗</td><td class="mono">(1.0, 0.5)</td><td class="mono">1.12</td><td class="mono">2.25</td><td class="mono">0.976</td><td>沒滿，放入</td><td class="mono">P1, P2</td></tr>
+            <tr><td class="mono">P3 飼養大全</td><td class="mono">(4.6, 0.6)</td><td class="mono">4.64</td><td class="mono">9.50</td><td class="mono">0.993</td><td>0.993 &gt; 堆頂 0.976，換掉 P2</td><td class="mono">P1, P3</td></tr>
+            <tr><td class="mono">P4 寵物店</td><td class="mono">(2.0, 1.2)</td><td class="mono">2.33</td><td class="mono">4.60</td><td class="mono">0.957</td><td>沒超過堆頂 0.993，淘汰</td><td class="mono">P1, P3</td></tr>
+            <tr><td class="mono">P5～P10</td><td class="mono">…</td><td class="mono">…</td><td class="mono">…</td><td class="mono">0.405～0.880</td><td>都沒超過 0.993，淘汰</td><td class="mono">P1, P3</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+
+      <div class="block" data-lv="core">
+        <h3>資料一多，暴力搜尋就太慢：分群索引</h3>
+        <p>每次查詢都要和 n 筆各算一次 d 維的乘加，共 n·d 次乘法。本關 10 × 2 = 20 次，真實系統動輒上百萬筆、768 維：</p>
+        <div class="tablewrap"><table>
+          <thead><tr><th>做法</th><th>一次查詢的乘法次數（n = 100 萬、d = 768）</th></tr></thead>
+          <tbody>
+            <tr><td>暴力搜尋</td><td class="mono">1,000,000 × 768 ≈ 7.68 億</td></tr>
+            <tr><td>分群索引：c = 1000 群、每次搜 nprobe = 10 群</td><td class="mono">1000 × 768 ＋ 10 × 1000 × 768 ≈ 845 萬（約 1.1%）</td></tr>
+          </tbody>
+        </table></div>
+        <ol class="steps">
+          <li><b>事先</b> —— 把資料分成 c 群（常用 k-means），記下每群的中心和成員。</li>
+          <li><b>查詢時</b> —— 先和 c 個中心比，挑最像的 nprobe 群。</li>
+          <li><b>只搜那幾群的成員</b> —— 其餘的群一筆都不算，照樣用堆積留前 k 名。</li>
+        </ol>
+        <div class="callout" data-k="no">
+          <span class="tag">代價</span>
+          <span class="txt">真正最像的資料如果落在沒搜的群，就會漏掉（第 6 關：「帶狗搭捷運」被分到交通群，只搜寵物群時找不到）。nprobe 調大可以提高召回率，但要算得更多（第 7 關）。本關資料只有 10 筆，分群反而比暴力多算；省時間要等資料量大才看得出來。</span>
+        </div>
+      </div>
+
+      <div class="block">
+        <h3>複雜度</h3>
+        <ul class="bullets">
+          <li><b>暴力搜尋 O(n·d + n log k)</b> —— 每筆算一次分數 O(d)，每筆最多一次堆積操作 O(log k)。</li>
+          <li><b>分群索引 O(c·d + nprobe·(n/c)·d)</b> —— 先比 c 個中心，再搜 nprobe 群、每群約 n/c 筆（還要加上堆積的 log k）。</li>
+          <li><b>空間 O(n·d)</b> —— 每筆向量都要存下來；分群索引另外存 c 個中心和每筆屬於哪一群。</li>
+        </ul>
+      </div>
+
+      <div class="block">
+        <h3>常見誤解</h3>
+        <ul class="bullets no">
+          <li><b>「餘弦相似度一定最好」</b> —— 若長度本身有意義（例如評分高低、熱門程度），內積反而比較合適。量法要依資料的意義選。</li>
+          <li><b>「距離近就是意思近」</b> —— 只有在長度不影響意思時才成立；第 2 關的長文因為太長，被距離誤判成不像。</li>
+          <li><b>「索引一定比較快」</b> —— 資料少時，先比中心反而多算；索引是為大資料設計的。</li>
+          <li><b>「向量資料庫找到的一定是最像的」</b> —— 大多數向量資料庫用近似搜尋，召回率通常是 95%～99%，不是 100%。</li>
+        </ul>
+      </div>
+
+      <div class="block" data-lv="deep">
+        <h3>再往下：真實系統還用了哪些結構</h3>
+        <ul class="bullets">
+          <li><b>HNSW（分層可導航小世界圖）</b> —— 把向量連成一張多層的圖，查詢時從最上層開始，每一步走到更像的鄰居。這是 21、22 關「圖」與「走訪」的直接應用，也是目前最常用的向量索引。</li>
+          <li><b>乘積量化（PQ）</b> —— 把每個向量切成幾段，每段用一個小編號代替，記憶體可以省到幾十分之一，算距離時查表即可。</li>
+          <li><b>常見工具</b> —— FAISS（Meta 的向量搜尋函式庫）、pgvector（PostgreSQL 的向量擴充）、Milvus、Chroma 等向量資料庫，內部都是本關的量法加上 IVF、HNSW、PQ 的組合。</li>
+        </ul>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ============ 04 程式 ============ -->
+  <section class="sec" id="s4">
+    <div class="sec-head">
+      <span class="sec-num">04</span>
+      <div>
+        <h2>程式架構與說明</h2>
+        <p class="sub">只講流程與分工，不逐行拆解。看懂這一段，你就能自己改這個遊戲。</p>
+      </div>
+    </div>
+    <div class="sec-body">
+
+      <div class="block">
+        <h3>整體設計：先算完，再播放</h3>
+        <p>和前面的關卡一樣，buildSteps() 先把整個搜尋跑完，產生步驟陣列；畫面只負責把第 N 步畫出來。換量法、k、正規化、索引或移動查詢點，都是重新呼叫一次 buildSteps()。</p>
+        <div class="arch">
+          <div class="node" data-k="in">設定 cfg <small>查詢、量法、k、正規化、nprobe</small></div>
+          <div class="arrow"></div>
+          <div class="node" data-k="core">buildSteps(cfg) <small>算分數、維護堆積、比對正確答案</small></div>
+          <div class="arrow"></div>
+          <div class="node" data-k="data">steps[] <small>每一格是當下的完整快照</small></div>
+          <div class="arrow"></div>
+          <div class="node">畫面只負責把 steps[目前步數] 畫出來</div>
+        </div>
+      </div>
+
+      <div class="block">
+        <h3>模組分工</h3>
+        <div class="tablewrap"><table>
+          <thead><tr><th>層</th><th class="mono">主要函式</th><th>負責什麼</th></tr></thead>
+          <tbody>
+            <tr><td><b>資料</b></td><td class="mono">PTS / METRIC / LEVELS</td><td>10 個點與所屬的群、三種量法、7 個關卡。</td></tr>
+            <tr><td><b>資料層</b></td><td class="mono">buildSteps()</td><td>唯一真正跑演算法的地方，也順便用暴力法算出正確答案來算召回率。</td></tr>
+            <tr><td><b>畫面層</b></td><td class="mono">paintPlane / paintList / paintHeap / paintResult</td><td>各自只讀 steps[S.cur]，彼此不互相呼叫。</td></tr>
+            <tr><td><b>導覽</b></td><td class="mono">goto_ / next / prev</td><td>只改 S.cur，然後呼叫 render()。</td></tr>
+            <tr><td><b>闖關</b></td><td class="mono">renderQuiz / answerQuiz</td><td>出題、對答案、計分。</td></tr>
+            <tr><td><b>載入</b></td><td class="mono">loadLevel / reload</td><td>換關卡、換設定、點平面移動查詢點。</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+
+      <div class="block">
+        <h3>你可以怎麼改</h3>
+        <div class="tablewrap"><table>
+          <thead><tr><th>想做的事</th><th>改哪裡</th><th>要動幾行</th></tr></thead>
+          <tbody>
+            <tr><td>加一筆資料</td><td><code>PTS</code> 陣列（座標與所屬的群）</td><td>1 行</td></tr>
+            <tr><td>加新關卡</td><td><code>LEVELS</code> 陣列</td><td>1 筆</td></tr>
+            <tr><td>加一種量法（例如曼哈頓距離）</td><td><code>METRIC</code> 加一項，寫好 f 和 big</td><td>約 3 行</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+
+      <div class="block">
+        <h3>完整版 C++</h3>
+        <p>把視覺化拿掉之後的本體。示範餘弦相似度取前 k 名；換成歐氏距離時，把最小堆積改成最大堆積、比較方向反過來。</p>
+        <pre class="code">#include &lt;vector&gt;
+#include &lt;queue&gt;
+#include &lt;cmath&gt;
+#include &lt;algorithm&gt;
+using namespace std;
+typedef vector&lt;double&gt; Vec;
+typedef pair&lt;double, int&gt; P;          <i>// (分數, 第幾筆)</i>
+
+double dot(const Vec&amp; a, const Vec&amp; b) {
+    double s = 0;
+    for (size_t j = 0; j &lt; a.size(); j++) s += a[j] * b[j];
+    return s;
+}
+double norm(const Vec&amp; a) { return sqrt(dot(a, a)); }
+double cosine(const Vec&amp; a, const Vec&amp; b) {
+    double na = norm(a), nb = norm(b);
+    if (na == 0 || nb == 0) return 0;     <i>// 零向量沒有方向</i>
+    return dot(a, b) / (na * nb);
+}
+double l2(const Vec&amp; a, const Vec&amp; b) {
+    double s = 0;
+    for (size_t j = 0; j &lt; a.size(); j++) s += (a[j] - b[j]) * (a[j] - b[j]);
+    return sqrt(s);
+}
+
+<i>// 餘弦最大的 k 筆：最小堆積，堆頂是留下來的裡面分數最低的</i>
+vector&lt;P&gt; topK(const Vec&amp; q, const vector&lt;Vec&gt;&amp; v, int k) {
+    priority_queue&lt;P, vector&lt;P&gt;, greater&lt;P&gt;&gt; pq;
+    for (int i = 0; i &lt; (int)v.size(); i++) {
+        double s = cosine(q, v[i]);
+        if ((int)pq.size() &lt; k) pq.push({s, i});
+        else if (s &gt; pq.top().first) { pq.pop(); pq.push({s, i}); }
+    }
+    vector&lt;P&gt; out;
+    while (!pq.empty()) { out.push_back(pq.top()); pq.pop(); }
+    reverse(out.begin(), out.end());      <i>// 由高到低</i>
+    return out;
+}
+
+<i>// 分群索引（IVF）：先比 c 個中心，只掃最像的 nprobe 群</i>
+vector&lt;int&gt; probe = nearestCentroids(q, centroids, nprobe);
+for (int c : probe)
+    for (int i : members[c]) { <i>/* 同上：算分數、維護堆積 */</i> }</pre>
+      </div>
+
+    </div>
+  </section>
+
+  <footer class="sitefoot">
+    <span>資料結構遊戲場 · 26 向量相似度搜尋</span>
+    <a href="../index.html">← 回到所有遊戲</a>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- 1. 常數 ---------- */
+
+  /* 10 筆資料：x＝寵物程度、y＝交通程度；c＝事先分好的群（k-means 的結果） */
+  var PTS = [
+    {t:"貓",           x:1.2, y:0.3, c:0, lx:10,  ly:17},
+    {t:"狗",           x:1.0, y:0.5, c:0, lx:-10, ly:-8},
+    {t:"貓咪飼養大全", x:4.6, y:0.6, c:0, lx:-10, ly:-10},
+    {t:"寵物店",       x:2.0, y:1.2, c:0, lx:11,  ly:5},
+    {t:"帶狗搭捷運",   x:1.5, y:1.6, c:1, lx:11,  ly:-9},
+    {t:"公車",         x:0.3, y:1.2, c:1, lx:11,  ly:5},
+    {t:"捷運路線大全", x:0.8, y:4.6, c:1, lx:11,  ly:-9},
+    {t:"機車",         x:0.2, y:1.0, c:1, lx:10,  ly:16},
+    {t:"計程車",       x:0.5, y:1.5, c:1, lx:11,  ly:-9},
+    {t:"寵物搬家服務", x:3.5, y:3.2, c:2, lx:-10, ly:-10}
+  ];
+  /* 群中心標籤的位移（px），避開資料點的標籤 */
+  var CLOFF = [[9, 16], [9, -9], [9, 16]];
+  var CLN = ["C1 寵物群", "C2 交通群", "C3 混合群"];
+
+  function dot(a, b){ return a[0] * b[0] + a[1] * b[1]; }
+  function len(a){ return Math.sqrt(dot(a, a)); }
+  function unit(a){ var n = len(a); return n ? [a[0] / n, a[1] / n] : [0, 0]; }
+
+  var METRIC = {
+    cos:{n:"餘弦相似度", big:true,  d:3, f:function(a, b){ var na = len(a), nb = len(b); return (na && nb) ? dot(a, b) / (na * nb) : 0; }},
+    l2: {n:"歐氏距離",   big:false, d:2, f:function(a, b){ return Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1])); }},
+    dot:{n:"內積",       big:true,  d:2, f:dot}
+  };
+
+  var Q1 = {t:"我想養貓", x:2.0, y:0.5}, Q2 = {t:"怎麼搭車", x:0.6, y:1.4}, Q3 = {t:"帶寵物搭車", x:1.4, y:1.2};
+  var LEVELS = [
+    {tag:"餘弦", n:"只看方向", q:Q1, metric:"cos", k:2, norm:false, probe:0,
+     fin:"前 2 名是 P1 貓（1.000）和 P3 貓咪飼養大全（0.993）。P3 的向量長度將近 P1 的 4 倍，餘弦只看方向，長度完全不影響分數。下一關換成歐氏距離，同一個查詢，結果會不一樣。"},
+    {tag:"距離", n:"長度也算數", q:Q1, metric:"l2", k:2, norm:false, probe:0,
+     fin:"前 2 名變成 P4 寵物店（0.70）和 P1 貓（0.82）。P3 貓咪飼養大全的方向幾乎和查詢一樣，卻因為向量太長、距離 2.60 而落榜。歐氏距離把長度差也當成差異，長文件容易吃虧。"},
+    {tag:"內積", n:"偏愛長向量", q:Q1, metric:"dot", k:2, norm:false, probe:0,
+     fin:"前 2 名是 P3 貓咪飼養大全（9.50）和 P10 寵物搬家服務（8.60）。P10 一半在講交通，和「養貓」關係不大，只因為向量很長就擠進前 2 名；真正最像的 P1 貓只有 2.55。內積同時受方向和長度影響，向量越長分數越容易變大。"},
+    {tag:"正規化", n:"三者一致", q:Q1, metric:"l2", k:2, norm:true, probe:0,
+     fin:"所有向量都縮成長度 1，點全部落在單位圓上。這時用歐氏距離也排出 P1 貓、P3 貓咪飼養大全，和第 1 關的餘弦一樣。把上面的量法切到內積或餘弦，名次都不變。實務上常先正規化，再用最快的內積。"},
+    {tag:"最大堆積", n:"距離前 3 小", q:Q2, metric:"l2", k:3, norm:false, probe:0,
+     fin:"要找距離「最小」的 3 個，堆積就反過來用：最大堆積的堆頂是目前 3 名裡距離最大的那一個，新點只要比它近就換掉它。結果是 P9 計程車（0.14）、P6 公車（0.36）、P8 機車（0.57）。"},
+    {tag:"分群 1", n:"快但會漏", q:Q3, metric:"l2", k:2, norm:false, probe:1,
+     fin:"Q 離 C1 寵物群的中心最近，所以只掃 C1 的 4 個點，得到 P4 寵物店、P2 狗。但真正最近的是 P5 帶狗搭捷運（0.41），它被分在 C2 交通群，這次根本沒被算到，召回率只有 1/2。這就是「近似」最近鄰：省下計算，代價是可能漏掉。"},
+    {tag:"分群 2", n:"多搜一群", q:Q3, metric:"l2", k:2, norm:false, probe:2,
+     fin:"多搜一群（nprobe = 2），C1、C2 都掃，就找回 P5 帶狗搭捷運，前 2 名和暴力搜尋完全一樣，召回率 2/2。資料只有 10 筆時，先算中心反而比暴力法多算；資料有上百萬筆、分成上千群時，只搜幾群就能省下大部分的計算。"}
+  ];
+
+  var CODE = [
+    "Vec q = norm ? normalize(embed(query)) : embed(query);",
+    "vector<int> probe = useIndex ? nearestCentroids(q, nprobe) : allClusters();",
+    "TopKHeap heap(k);   // 相似度用最小堆積，距離用最大堆積",
+    "for (int i = 0; i < n; i++) {",
+    "    if (!contains(probe, cluster[i])) continue;",
+    "    double s = score(q, v[i]);   // 內積、距離或餘弦",
+    "    if (heap.size() < k) heap.push({s, i});",
+    "    else if (better(s, heap.top().s)) { heap.pop(); heap.push({s, i}); }",
+    "}",
+    "return heap.sortedBestFirst();"
+  ];
+  var CODE_DOC = [
+    "把查詢變成向量 q；如果要正規化，就除以它自己的長度，讓長度變成 1。",
+    "有分群索引時，先和每一群的中心比，只挑最像的 nprobe 群；沒有索引就是全部的群。",
+    "準備一個最多裝 k 筆的堆積。堆頂永遠放「留下來的裡面最差的那一筆」。",
+    "從第一筆資料看到最後一筆。",
+    "這筆資料所在的群這次沒有要搜，直接跳過，連分數都不算。",
+    "用選定的量法算出 q 和這筆資料的分數 s。",
+    "堆積還沒裝滿 k 筆，不用比，直接放進去。",
+    "堆積滿了：s 比堆頂好（相似度更大或距離更小），就丟掉堆頂、放入新的；不然這筆被淘汰。",
+    "所有資料都看完了。",
+    "把堆積裡的 k 筆由好到壞排好，就是答案。"
+  ];
+
+  var BADGE = {start:"START", probe:"PROBE", init:"HEAP", push:"PUSH", swap:"SWAP", rej:"SKIP", pass:"PASS", rank:"RANK", done:"DONE"};
+  var KMAP  = {start:"start", probe:"hot", init:"hot", push:"push", swap:"push", rej:"start", pass:"no", rank:"hot", done:"done"};
+
+  var $ = function(id){ return document.getElementById(id); };
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+  function pid(i){ return "P" + (i + 1); }
+  function f2(x){ return x.toFixed(2); }
+
+  /* ---------- 2. 狀態 ---------- */
+
+  var S = {steps:[], cur:0, mode:"demo", levelIdx:0, cfg:null, view:null,
+           playing:false, timer:null, score:0, streak:0, best:0, asked:0, right:0, pendingIndex:null};
+
+  /* ---------- 3. 資料層 ---------- */
+
+  function sameCfg(a, b){
+    return a.q.x === b.q.x && a.q.y === b.q.y && a.metric === b.metric && a.k === b.k && a.norm === b.norm && a.probe === b.probe;
+  }
+
+  /* 依量法把 (s, i) 排成由好到壞 */
+  function bestFirst(M){
+    return function(a, b){ return (M.big ? b.s - a.s : a.s - b.s) || a.i - b.i; };
+  }
+  /* 堆積：堆頂放「最差」的。worse(a, b) 為真代表 a 比 b 差，a 要往上浮 */
+  function heapPush(h, it, worse){
+    h.push(it);
+    var i = h.length - 1;
+    while(i > 0){
+      var p = (i - 1) >> 1;
+      if(!worse(h[i], h[p])) break;
+      var t = h[p]; h[p] = h[i]; h[i] = t; i = p;
+    }
+  }
+  function heapPop(h, worse){
+    var top = h[0], last = h.pop();
+    if(h.length){
+      h[0] = last;
+      var i = 0;
+      for(;;){
+        var l = 2 * i + 1, r = l + 1, m = i;
+        if(l < h.length && worse(h[l], h[m])) m = l;
+        if(r < h.length && worse(h[r], h[m])) m = r;
+        if(m === i) break;
+        var t = h[m]; h[m] = h[i]; h[i] = t; i = m;
+      }
+    }
+    return top;
+  }
+
+  function buildSteps(cfg){
+    var M = METRIC[cfg.metric], k = cfg.k, n = PTS.length, fmt = function(x){ return x.toFixed(M.d); };
+    var V = PTS.map(function(p){ return cfg.norm ? unit([p.x, p.y]) : [p.x, p.y]; });
+    var qr = [cfg.q.x, cfg.q.y], q = cfg.norm ? unit(qr) : qr;
+    var worse = M.big ? function(a, b){ return a.s < b.s || (a.s === b.s && a.i > b.i); }
+                      : function(a, b){ return a.s > b.s || (a.s === b.s && a.i > b.i); };
+    var cents = null, centS = null, probe = null;
+    if(cfg.probe){
+      cents = CLN.map(function(_, c){
+        var m = V.filter(function(_, i){ return PTS[i].c === c; });
+        return [m.reduce(function(s, v){ return s + v[0]; }, 0) / m.length, m.reduce(function(s, v){ return s + v[1]; }, 0) / m.length];
+      });
+    }
+    /* 正確答案：暴力法 */
+    var truth = V.map(function(v, i){ return {s:M.f(q, v), i:i}; }).sort(bestFirst(M)).slice(0, k);
+
+    var steps = [], scores = PTS.map(function(){ return null; }), heap = [], cnt = 0, cur = -1, phase = "scan", result = null, recall = null;
+    function inHeap(i){ return heap.some(function(h){ return h.i === i; }); }
+    function probed(i){ return !probe || probe.indexOf(PTS[i].c) >= 0; }
+    function put(o){
+      var st = {};
+      for(var key in o) st[key] = o[key];
+      st.scores = scores.slice();
+      st.heap = heap.map(function(h){ return {s:h.s, i:h.i}; });
+      st.state = PTS.map(function(_, i){
+        if(phase === "final"){
+          if(result.some(function(r){ return r.i === i; })) return "use";
+          if(truth.some(function(r){ return r.i === i; })) return "miss";
+          if(!probed(i)) return "skip";
+          return scores[i] === null ? "" : "out";
+        }
+        if(o.skipping && o.skipping.indexOf(i) >= 0) return "skip";
+        if(i === cur) return "cur";
+        if(inHeap(i)) return "in";
+        if(probe && !probed(i)) return "skip";
+        return scores[i] === null ? "" : "out";
+      });
+      st.cnt = cnt; st.cur = cur; st.q = q; st.V = V; st.cents = cents; st.centS = centS; st.probe = probe;
+      st.result = result; st.truth = truth; st.recall = recall; st.fmt = fmt; st.M = M;
+      steps.push(st);
+    }
+
+    var qs = "(" + qr.map(f2).join(", ") + ")";
+    var startMsg = "查詢「" + esc(cfg.q.t) + "」的向量是 " + qs + "。這一關用<b>" + M.n + "</b>比較，"
+      + (M.big ? "分數<b>越大</b>越像。" : "分數是距離，<b>越小</b>越像。")
+      + (cfg.norm ? " 先正規化：除以長度 " + f2(len(qr)) + "，變成 (" + q.map(f2).join(", ") + ")，所有資料點也一樣縮到長度 1。" : "");
+    put({kind:"start", title:"查詢進來了", line:1, msg:startMsg,
+         quiz:{q:"用「" + M.n + "」比較時，分數越大越像，還是越小越像？", opts:[{t:"越大越像", v:1},{t:"越小越像", v:0}], ans:M.big ? 1 : 0}});
+
+    if(cfg.probe){
+      centS = cents.map(function(c, j){ return {s:M.f(q, c), i:j}; });
+      var order = centS.slice().sort(bestFirst(M));
+      probe = order.slice(0, cfg.probe).map(function(o){ return o.i; });
+      cnt += cents.length;
+      put({kind:"probe", title:"先比群中心", line:2,
+           quiz:{q:"用" + M.n + "比，Q 和哪一個群中心（✕）最像？要先搜那一群。", opts:CLN.map(function(t, j){ return {t:t, v:j}; }), ans:order[0].i},
+           msg:"和 3 個群中心的" + M.n + "：" + centS.map(function(c){ return CLN[c.i] + " " + fmt(c.s); }).join("、") + "。"
+             + "這次搜 " + cfg.probe + " 群：<b>" + probe.map(function(j){ return CLN[j]; }).join("、") + "</b>，其餘的群連一筆都不算。"});
+    }
+
+    put({kind:"init", title:M.big ? "準備最小堆積" : "準備最大堆積", line:3,
+         quiz:{q:"要留下" + (M.big ? "分數最大" : "距離最小") + "的 " + k + " 筆。堆頂應該放留下來的哪一筆？", opts:[{t:"留下來的裡面最差的那一筆", v:1},{t:"留下來的裡面最好的那一筆", v:0}], ans:1},
+         msg:"最多裝 " + k + " 筆。" + (M.big
+            ? "找分數<b>最大</b>的 k 筆，用<b>最小堆積</b>：堆頂是留下來的裡面分數最低的，新資料只要和它比。"
+            : "找距離<b>最小</b>的 k 筆，用<b>最大堆積</b>：堆頂是留下來的裡面距離最大的，新資料只要比它近就換掉它。")});
+
+    var i = 0;
+    while(i < n){
+      if(!probed(i)){
+        var run = [], c = PTS[i].c;
+        while(i < n && !probed(i) && PTS[i].c === c){ run.push(i); i++; }
+        cur = -1;
+        put({kind:"pass", title:"這一群不搜，跳過", line:5, skipping:run, label:pid(run[0]) + (run.length > 1 ? "～" + pid(run[run.length - 1]) : "") + " 跳過",
+             msg:(run.length > 1 ? pid(run[0]) + "～" + pid(run[run.length - 1]) : pid(run[0])) + " 屬於 " + CLN[c] + "，這次沒有要搜，直接跳過，一筆都不算。"});
+        continue;
+      }
+      var s = M.f(q, V[i]), full = heap.length >= k, top = full ? heap[0] : null;
+      var wins = full ? worse(top, {s:s, i:i}) : true;
+      var quiz = full ? {q:"堆頂是 " + pid(top.i) + "（" + fmt(top.s) + "）。" + pid(i) + " " + PTS[i].t + " 的" + M.n + "是 " + fmt(s) + "，進得了前 " + k + " 名嗎？",
+                         opts:[{t:"進得了，換掉堆頂", v:1},{t:"進不了，直接淘汰", v:0}], ans:wins ? 1 : 0} : null;
+      scores[i] = s; cnt++; cur = i;
+      var head = pid(i) + " " + esc(PTS[i].t) + " 的向量是 (" + V[i].map(f2).join(", ") + ")，" + M.n + "是 <b>" + fmt(s) + "</b>。";
+      if(cfg.metric === "cos") head += "夾角約 " + Math.round(Math.acos(Math.max(-1, Math.min(1, s))) * 180 / Math.PI) + "°。";
+      if(!full){
+        heapPush(heap, {s:s, i:i}, worse);
+        put({kind:"push", title:"堆積還沒滿，直接放", line:7, label:pid(i) + " " + fmt(s), quiz:quiz, msg:head + "堆積裡只有 " + (heap.length - 1) + " 筆，還裝得下。"});
+      } else if(wins){
+        var old = heapPop(heap, worse); heapPush(heap, {s:s, i:i}, worse);
+        put({kind:"swap", title:"比堆頂好，換掉它", line:8, label:pid(i) + " " + fmt(s), quiz:quiz,
+             msg:head + "比堆頂 " + pid(old.i) + "（" + fmt(old.s) + "）" + (M.big ? "大" : "近") + "，" + pid(old.i) + " 被擠出去。"});
+      } else {
+        put({kind:"rej", title:"沒有比堆頂好，淘汰", line:8, label:pid(i) + " " + fmt(s), quiz:quiz,
+             msg:head + "沒有比堆頂 " + pid(top.i) + "（" + fmt(top.s) + "）" + (M.big ? "大" : "近") + "，不用動堆積。"});
+      }
+      i++;
+    }
+
+    cur = -1;
+    result = heap.slice().sort(bestFirst(M));
+    var hit = result.filter(function(r){ return truth.some(function(t){ return t.i === r.i; }); }).length;
+    recall = {hit:hit, k:truth.length};
+    phase = "final";
+    var missed = truth.filter(function(t){ return !result.some(function(r){ return r.i === t.i; }); });
+    put({kind:"rank", title:"全部看完，排出名次", line:10,
+         quiz:cfg.probe ? {q:"這次只搜了部分的群。找到的前 " + k + " 名，一定和暴力搜尋的正確答案一樣嗎？", opts:[{t:"不一定，可能漏掉", v:1},{t:"一定一樣", v:0}], ans:1} : null,
+         msg:"前 " + k + " 名由好到壞：" + result.map(function(r){ return pid(r.i) + " " + esc(PTS[r.i].t) + "（" + fmt(r.s) + "）"; }).join("、") + "。共算了 " + cnt + " 次。"
+           + (missed.length ? " <b>漏掉了</b> " + missed.map(function(t){ return pid(t.i) + " " + esc(PTS[t.i].t) + "（" + fmt(t.s) + "）"; }).join("、") + "，它不在搜尋的群裡。" : (cfg.probe ? " 和暴力搜尋的答案完全一樣。" : ""))});
+
+    var canned = S.levelIdx >= 0 && sameCfg(cfg, LEVELS[S.levelIdx]);
+    put({kind:"done", title:"這一關的重點", line:10,
+         msg:canned ? LEVELS[S.levelIdx].fin
+           : "這是你自己調的設定。試試看換量法、打開正規化或改 nprobe，看看名次和召回率怎麼變。" + (cfg.probe ? " 召回率 " + hit + "/" + truth.length + "。" : "")});
+    return steps;
+  }
+
+  /* ---------- 4. 畫面層 ---------- */
+
+  var NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, text){
+    var e = document.createElementNS(NS, tag);
+    for(var a in attrs) e.setAttribute(a, attrs[a]);
+    if(text != null) e.textContent = text;
+    return e;
+  }
+
+  function paintQuery(){
+    var st = S.steps[S.cur], c = S.cfg;
+    $("qText").textContent = c.q.t;
+    $("qVec").innerHTML = "q = (" + f2(c.q.x) + ", " + f2(c.q.y) + ")" + (c.norm ? " → 正規化 <b>(" + st.q.map(f2).join(", ") + ")</b>" : "") + "　長度 " + f2(len([c.q.x, c.q.y]));
+    var cmp = "";
+    if(st.cur >= 0){
+      var s = st.scores[st.cur];
+      cmp = "目前比對：Q 和 " + pid(st.cur) + " " + esc(PTS[st.cur].t) + "，" + st.M.n + " = <b>" + st.fmt(s) + "</b>"
+        + (st.M === METRIC.cos ? "（夾角約 " + Math.round(Math.acos(Math.max(-1, Math.min(1, s))) * 180 / Math.PI) + "°）" : "")
+        + (st.M === METRIC.l2 ? "（虛線長度）" : st.M === METRIC.dot ? "（兩支箭頭方向越近、越長，內積越大）" : "");
+    } else if(st.centS){
+      cmp = "群中心的" + st.M.n + "：" + st.centS.map(function(x){ return CLN[x.i] + " <b>" + st.fmt(x.s) + "</b>"; }).join("、");
+    }
+    $("qCmp").innerHTML = cmp;
+  }
+
+  function paintPlane(){
+    var st = S.steps[S.cur], svg = $("plane"), M0 = 40, W = 380;
+    var R;
+    if(S.cfg.norm) R = 1.2;
+    else {
+      var mx = Math.max(S.cfg.q.x, S.cfg.q.y);
+      PTS.forEach(function(p){ mx = Math.max(mx, p.x, p.y); });
+      R = Math.ceil(mx * 1.08);
+    }
+    S.view = {M:M0, W:W, R:R};
+    function X(x){ return M0 + x / R * W; }
+    function Y(y){ return M0 + W - y / R * W; }
+    while(svg.firstChild) svg.removeChild(svg.firstChild);
+
+    var stepv = R <= 1.5 ? 0.2 : 1;
+    for(var g = 0; g <= R + 1e-9; g += stepv){
+      svg.appendChild(el("line", {"class":"gl", x1:X(g), y1:Y(0), x2:X(g), y2:Y(R)}));
+      svg.appendChild(el("line", {"class":"gl", x1:X(0), y1:Y(g), x2:X(R), y2:Y(g)}));
+      var lab = stepv < 1 ? g.toFixed(1) : String(Math.round(g));
+      svg.appendChild(el("text", {"class":"tk", x:X(g), y:Y(0) + 16, "text-anchor":"middle"}, lab));
+      if(g > 0) svg.appendChild(el("text", {"class":"tk", x:X(0) - 6, y:Y(g) + 4, "text-anchor":"end"}, lab));
+    }
+    svg.appendChild(el("line", {"class":"ax", x1:X(0), y1:Y(0), x2:X(R), y2:Y(0)}));
+    svg.appendChild(el("line", {"class":"ax", x1:X(0), y1:Y(0), x2:X(0), y2:Y(R)}));
+    svg.appendChild(el("text", {"class":"axl", x:X(R), y:Y(0) - 8, "text-anchor":"end"}, "寵物 →"));
+    svg.appendChild(el("text", {"class":"axl", x:X(0) + 8, y:Y(R) + 14}, "↑ 交通"));
+    if(S.cfg.norm){
+      svg.appendChild(el("path", {"class":"unit", d:"M" + X(1) + " " + Y(0) + " A" + (W / R) + " " + (W / R) + " 0 0 0 " + X(0) + " " + Y(1)}));
+    }
+
+    /* 目前比對的輔助線 */
+    if(st.cur >= 0){
+      var p = st.V[st.cur];
+      if(st.M === METRIC.l2){
+        svg.appendChild(el("line", {"class":"dl", x1:X(st.q[0]), y1:Y(st.q[1]), x2:X(p[0]), y2:Y(p[1])}));
+      } else {
+        svg.appendChild(el("line", {"class":"vq", x1:X(0), y1:Y(0), x2:X(st.q[0]), y2:Y(st.q[1])}));
+        svg.appendChild(el("line", {"class":"vp", x1:X(0), y1:Y(0), x2:X(p[0]), y2:Y(p[1])}));
+        var a1 = Math.atan2(st.q[1], st.q[0]), a2 = Math.atan2(p[1], p[0]), r = 46;
+        svg.appendChild(el("path", {"class":"arc", d:"M" + (X(0) + r * Math.cos(a1)) + " " + (Y(0) - r * Math.sin(a1)) + " A" + r + " " + r + " 0 0 " + (a2 > a1 ? 0 : 1) + " " + (X(0) + r * Math.cos(a2)) + " " + (Y(0) - r * Math.sin(a2))}));
+      }
+    }
+
+    /* 群中心 */
+    if(st.cents){
+      st.cents.forEach(function(c, j){
+        var gg = el("g", {"class":"cent"});
+        if(st.probe) gg.setAttribute("data-p", st.probe.indexOf(j) >= 0 ? "on" : "off");
+        var cx = X(c[0]), cy = Y(c[1]), d = 6;
+        gg.appendChild(el("line", {"class":"cx", x1:cx - d, y1:cy - d, x2:cx + d, y2:cy + d}));
+        gg.appendChild(el("line", {"class":"cx", x1:cx - d, y1:cy + d, x2:cx + d, y2:cy - d}));
+        gg.appendChild(el("text", {"class":"cl", x:cx + CLOFF[j][0], y:cy + CLOFF[j][1]}, CLN[j].split(" ")[0] + " 中心"));
+        svg.appendChild(gg);
+      });
+    }
+
+    /* 正規化後點都在圓上：依角度排序，夾角太近的標籤沿半徑往外錯開 */
+    var roff = {};
+    if(S.cfg.norm){
+      var items = st.V.map(function(v, i){ return {k:i, a:Math.atan2(v[1], v[0])}; });
+      items.push({k:"q", a:Math.atan2(st.q[1], st.q[0])});
+      items.sort(function(x, y){ return x.a - y.a; });
+      items.forEach(function(it, j){
+        var near = j > 0 && (it.a - items[j - 1].a) < 4 * Math.PI / 180;
+        roff[it.k] = near ? roff[items[j - 1].k] + 16 + 12 * Math.cos(it.a) : 14;   /* 越接近水平，文字越寬，錯開越多 */
+      });
+    }
+
+    /* 資料點 */
+    st.V.forEach(function(v, i){
+      var gg = el("g", {});
+      if(st.state[i]) gg.setAttribute("data-s", st.state[i]);
+      gg.appendChild(el("circle", {"class":"pt", cx:X(v[0]), cy:Y(v[1]), r:7}));
+      if(S.cfg.norm){
+        /* 正規化後點都在圓上：只標編號，沿半徑往外放 */
+        var a = Math.atan2(v[1], v[0]);
+        gg.appendChild(el("text", {"class":"pl", x:X(v[0]) + roff[i] * Math.cos(a) - 2, y:Y(v[1]) - roff[i] * Math.sin(a) + 4}, pid(i)));
+      } else {
+        var p0 = PTS[i];
+        gg.appendChild(el("text", {"class":"pl", x:X(v[0]) + p0.lx, y:Y(v[1]) + p0.ly, "text-anchor":p0.lx < 0 ? "end" : "start"}, pid(i) + " " + p0.t));
+      }
+      svg.appendChild(gg);
+    });
+
+    /* 查詢點 */
+    var qx = X(st.q[0]), qy = Y(st.q[1]);
+    svg.appendChild(el("rect", {"class":"qd", x:qx - 7, y:qy - 7, width:14, height:14, transform:"rotate(45 " + qx + " " + qy + ")"}));
+    if(S.cfg.norm){
+      var qa = Math.atan2(st.q[1], st.q[0]);
+      svg.appendChild(el("text", {"class":"ql", x:qx + roff.q * Math.cos(qa) - 2, y:qy - roff.q * Math.sin(qa) + 4}, "Q"));
+    } else {
+      svg.appendChild(el("text", {"class":"ql", x:qx + 10, y:qy - 9}, "Q"));
+    }
+  }
+
+  var ST_TXT = {cur:"比對中", "in":"在堆積裡", out:"淘汰", skip:"不搜", use:"結果", miss:"漏掉"};
+  function paintList(){
+    var st = S.steps[S.cur], host = $("dlist");
+    host.innerHTML = '<div class="drow head"><span>點</span><span>內容</span><span class="vc">向量</span><span class="ln">長度</span><span>' + esc(st.M.n.replace("相似度", "")) + '</span><span class="st">狀態</span></div>';
+    PTS.forEach(function(p, i){
+      var r = document.createElement("div"), s = st.scores[i], k = st.state[i], v = st.V[i];
+      r.className = "drow";
+      if(k) r.setAttribute("data-s", k);
+      r.innerHTML = '<span class="id">' + pid(i) + '</span><span class="tx">' + esc(p.t) + (st.cents ? ' <small class="mono">' + CLN[p.c].split(" ")[0] + '</small>' : "")
+        + '</span><span class="mono vc">(' + v.map(f2).join(", ") + ')</span><span class="mono ln">' + f2(len(v))
+        + '</span><span class="sc">' + (s === null ? "—" : st.fmt(s)) + '</span><span class="st">' + (ST_TXT[k] || "") + "</span>";
+      host.appendChild(r);
+    });
+  }
+
+  function paintHeap(){
+    var st = S.steps[S.cur], host = $("heap"), big = st.M.big;
+    $("heapLabel").textContent = (big ? "MIN-HEAP · 最小堆積" : "MAX-HEAP · 最大堆積") + "（目前前 " + S.cfg.k + " 名）";
+    host.innerHTML = "";
+    st.heap.forEach(function(h, i){
+      var c = document.createElement("div");
+      c.className = "hcell" + (i === 0 ? " top" : "");
+      c.textContent = pid(h.i) + " " + st.fmt(h.s);
+      var sm = document.createElement("small"); sm.textContent = i === 0 ? "堆頂 [0]" : "[" + i + "]";
+      c.appendChild(sm);
+      host.appendChild(c);
+    });
+    $("heapHint").textContent = st.heap.length
+      ? "裝了 " + st.heap.length + " / " + S.cfg.k + " 筆。堆頂是其中" + (big ? "分數最低" : "距離最大") + "的，新資料只要和它比。"
+      : "最多裝 " + S.cfg.k + " 筆，現在是空的。";
+  }
+
+  function paintResult(){
+    var st = S.steps[S.cur], host = $("result");
+    if(!st.result){ host.textContent = "全部看完才知道。"; return; }
+    function lst(a, mark){
+      return a.map(function(r){
+        var miss = mark && !st.result.some(function(x){ return x.i === r.i; });
+        return '<span class="' + (miss ? "miss" : "") + '"><b>' + pid(r.i) + "</b> " + esc(PTS[r.i].t) + "（" + st.fmt(r.s) + "）</span>";
+      }).join("、");
+    }
+    host.innerHTML = "這次找到：" + lst(st.result, false) + "<br>暴力搜尋的正確答案：" + lst(st.truth, true)
+      + "<br>召回率 <b>" + st.recall.hit + "/" + st.recall.k + "</b>，共算了 " + st.cnt + " 次（暴力搜尋要 " + PTS.length + " 次）。";
+  }
+
+  function paintStats(){
+    var st = S.steps[S.cur];
+    $("stCnt").textContent = st.cnt;
+    $("stK").textContent = S.cfg.k;
+    $("stRec").textContent = st.recall ? st.recall.hit + "/" + st.recall.k : "—";
+    $("stNote").textContent = st.M.n + (S.cfg.norm ? "・正規化" : "") + (S.cfg.probe ? "・搜 " + S.cfg.probe + " 群" : "・暴力");
+  }
+
+  function renderAlgo(){
+    var ol = $("algo"), all = $("algoAll");
+    ol.innerHTML = ""; all.innerHTML = "";
+    CODE.forEach(function(c, j){
+      var li = document.createElement("li");
+      li.textContent = c;
+      ol.appendChild(li);
+      var row = document.createElement("li");
+      var no = document.createElement("span"); no.className = "no"; no.textContent = j + 1;
+      var src = document.createElement("span"); src.className = "src"; src.textContent = c.trim();
+      var d = document.createElement("span"); d.className = "doc"; d.textContent = CODE_DOC[j];
+      row.appendChild(no); row.appendChild(src); row.appendChild(d);
+      all.appendChild(row);
+    });
+  }
+
+  function paintAlgo(){
+    var line = S.steps[S.cur].line, lis = $("algo").children, rows = $("algoAll").children;
+    for(var i = 0; i < lis.length; i++) lis[i].classList.toggle("is-now", (i + 1) === line);
+    for(var j = 0; j < rows.length; j++) rows[j].classList.toggle("is-now", (j + 1) === line);
+    var box = $("algoDoc");
+    if(line >= 1 && line <= CODE_DOC.length){
+      box.classList.remove("idle");
+      $("algoDocLn").textContent = "行 " + line;
+      $("algoDocTxt").textContent = CODE_DOC[line - 1];
+    } else {
+      box.classList.add("idle");
+      $("algoDocLn").textContent = "—";
+      $("algoDocTxt").textContent = "按「下一步」後，這裡會說明目前亮起的程式行。";
+    }
+  }
+
+  function say(kind, title, text){
+    $("say").setAttribute("data-k", KMAP[kind] || "start");
+    $("sayBadge").textContent = BADGE[kind] || "STEP";
+    $("sayTitle").textContent = title;
+    $("sayText").innerHTML = text;
+  }
+  function paintSay(){ var st = S.steps[S.cur]; say(st.kind, st.title, st.msg); }
+
+  function paintLog(){
+    var ol = $("log");
+    ol.innerHTML = "";
+    if(S.cur === 0){
+      ol.innerHTML = '<li class="log-empty">還沒開始。</li>';
+      $("logNote").textContent = "";
+      return;
+    }
+    for(var j = 1; j <= S.cur; j++){
+      var st = S.steps[j], li = document.createElement("li");
+      li.setAttribute("data-k", KMAP[st.kind] || "start");
+      var tag = document.createElement("span"); tag.className = "tag"; tag.textContent = BADGE[st.kind];
+      var b = document.createElement("b"); b.textContent = st.label || st.title;
+      li.appendChild(tag); li.appendChild(b);
+      ol.appendChild(li);
+    }
+    ol.scrollTop = ol.scrollHeight;
+    $("logNote").textContent = S.cur + " 步";
+  }
+
+  function paintProgress(){
+    var total = S.steps.length - 1;
+    $("progBar").style.width = (total > 0 ? S.cur / total * 100 : 0) + "%";
+    $("stepCount").textContent = S.cur + " / " + total;
+    $("btnPrev").disabled = (S.cur === 0);
+    $("btnNext").disabled = (S.cur >= S.steps.length - 1);
+  }
+
+  function render(){
+    paintQuery(); paintPlane(); paintList(); paintHeap(); paintResult(); paintStats();
+    paintAlgo(); paintSay(); paintLog(); paintProgress();
+    if(S.mode === "quiz") renderQuiz();
+  }
+
+  /* ---------- 5. 導覽 ---------- */
+
+  function goto_(k){ S.cur = Math.max(0, Math.min(S.steps.length - 1, k)); render(); }
+  function next(){
+    if(S.cur >= S.steps.length - 1){ stopPlay(); return; }
+    goto_(S.cur + 1);
+    if(S.cur >= S.steps.length - 1) stopPlay();
+  }
+  function prev(){ stopPlay(); goto_(S.cur - 1); }
+  function startPlay(){
+    if(S.cur >= S.steps.length - 1) goto_(0);
+    S.playing = true;
+    $("btnPlay").textContent = "❚❚ 暫停";
+    S.timer = setInterval(next, 1100);
+  }
+  function stopPlay(){
+    S.playing = false;
+    clearInterval(S.timer); S.timer = null;
+    $("btnPlay").textContent = "▶ 自動播放";
+  }
+  function togglePlay(){ if(S.playing) stopPlay(); else startPlay(); }
+
+  /* ---------- 6. 闖關 ---------- */
+
+  function nextQuizIndex(){
+    for(var k = S.cur + 1; k < S.steps.length; k++){ if(S.steps[k].quiz) return k; }
+    return -1;
+  }
+
+  function renderQuiz(){
+    var q = $("quizQ"), opts = $("quizOpts"), ni = nextQuizIndex();
+    $("sScore").textContent = S.score;
+    $("sStreak").textContent = S.streak;
+    $("sAcc").textContent = S.asked ? Math.round(S.right / S.asked * 100) + "%" : "—";
+    if(ni === -1){
+      opts.innerHTML = "";
+      if(S.cur < S.steps.length - 1){
+        q.textContent = "題目答完了，看看這一關的重點。";
+        var v = document.createElement("button");
+        v.className = "btn btn-primary"; v.type = "button"; v.textContent = "看重點 →";
+        v.addEventListener("click", function(){ goto_(S.steps.length - 1); });
+        opts.appendChild(v);
+        return;
+      }
+      q.textContent = "這一關結束了。";
+      var b = document.createElement("button");
+      b.className = "btn btn-primary"; b.type = "button"; b.textContent = "下一關 →";
+      b.addEventListener("click", function(){ loadLevel((Math.max(0, S.levelIdx) + 1) % LEVELS.length); });
+      opts.appendChild(b);
+      var r = document.createElement("button");
+      r.className = "btn"; r.type = "button"; r.textContent = "↺ 這關重來";
+      r.addEventListener("click", function(){ reload(); });
+      opts.appendChild(r);
+      return;
+    }
+    var st = S.steps[ni];
+    S.pendingIndex = ni;
+    q.textContent = st.quiz.q;
+    opts.innerHTML = "";
+    var list = st.quiz.opts, rot = list.length > 2 ? 0 : ni % list.length;
+    for(var k = 0; k < list.length; k++){
+      var o = list[(k + rot) % list.length];
+      addOpt(opts, o.t, o.v);
+    }
+  }
+
+  function addOpt(host, label, val){
+    var b = document.createElement("button");
+    b.className = "opt"; b.type = "button"; b.textContent = label;
+    b.addEventListener("click", function(){ answerQuiz(val); });
+    host.appendChild(b);
+  }
+
+  function answerQuiz(val){
+    var ni = S.pendingIndex;
+    if(ni == null || ni < 0) return;
+    var st = S.steps[ni], correct = st.quiz.ans, correctLabel = "";
+    st.quiz.opts.forEach(function(o){ if(o.v === correct) correctLabel = o.t; });
+    S.asked++;
+    var win = (val === correct);
+    if(win){
+      S.right++; S.streak++;
+      if(S.streak > S.best) S.best = S.streak;
+      S.score += 10 + Math.max(0, S.streak - 1) * 5;
+    } else {
+      S.streak = 0;
+    }
+    goto_(ni);
+    var pre = win
+      ? '<span class="verdict ok">✓ 答對了。</span> '
+      : '<span class="verdict no">✗ 不對，正確答案是「' + esc(correctLabel) + '」。</span> ';
+    $("sayText").innerHTML = pre + st.msg;
+    $("sScore").textContent = S.score;
+    $("sStreak").textContent = S.streak;
+    $("sAcc").textContent = Math.round(S.right / S.asked * 100) + "%";
+  }
+
+  /* ---------- 7. 載入 ---------- */
+
+  function syncControls(){
+    $("mSel").value = S.cfg.metric;
+    $("kSel").value = String(S.cfg.k);
+    $("normChk").checked = S.cfg.norm;
+    $("ixSel").value = String(S.cfg.probe);
+  }
+  function reload(){
+    stopPlay();
+    S.steps = buildSteps(S.cfg);
+    S.cur = 0;
+    if(S.mode === "quiz"){ S.score = 0; S.streak = 0; S.best = 0; S.asked = 0; S.right = 0; }
+    syncControls();
+    paintChips();
+    render();
+  }
+  function loadLevel(i){
+    var lv = LEVELS[i];
+    S.levelIdx = i;
+    S.cfg = {q:lv.q, metric:lv.metric, k:lv.k, norm:lv.norm, probe:lv.probe};
+    reload();
+  }
+  function changeCfg(patch){
+    var c = {q:S.cfg.q, metric:S.cfg.metric, k:S.cfg.k, norm:S.cfg.norm, probe:S.cfg.probe};
+    for(var key in patch) c[key] = patch[key];
+    S.cfg = c;
+    reload();
+  }
+
+  function paintChips(){
+    var host = $("chips");
+    host.innerHTML = "";
+    LEVELS.forEach(function(lv, i){
+      var b = document.createElement("button");
+      b.className = "chip" + (i === S.levelIdx && sameCfg(S.cfg, lv) ? " is-on" : "");
+      b.type = "button";
+      var code = document.createElement("code"); code.textContent = (i + 1) + " " + lv.tag;
+      var sp = document.createElement("span"); sp.textContent = lv.n;
+      b.appendChild(code); b.appendChild(sp);
+      b.addEventListener("click", function(){ loadLevel(i); });
+      host.appendChild(b);
+    });
+  }
+
+  function setMode(m){
+    S.mode = m;
+    Array.prototype.forEach.call(document.querySelectorAll(".mode-btn"), function(b){
+      var on = b.getAttribute("data-mode") === m;
+      b.classList.toggle("is-on", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    $("quiz").classList.toggle("is-on", m === "quiz");
+    $("btnNext").style.display = (m === "quiz") ? "none" : "";
+    $("btnPlay").style.display = (m === "quiz") ? "none" : "";
+    stopPlay();
+    if(m === "quiz"){
+      S.score = 0; S.streak = 0; S.best = 0; S.asked = 0; S.right = 0;
+      goto_(0);
+      say("start", "闖關開始", "看著平面和分數，判斷下一步會發生什麼。連續答對會加分。");
+    } else {
+      render();
+    }
+  }
+
+  /* ---------- 8. 事件綁定 ---------- */
+
+  $("btnNext").addEventListener("click", function(){ stopPlay(); next(); });
+  $("btnPrev").addEventListener("click", prev);
+  $("btnPlay").addEventListener("click", togglePlay);
+  $("btnReset").addEventListener("click", reload);
+  $("mSel").addEventListener("change", function(){ changeCfg({metric:this.value}); });
+  $("kSel").addEventListener("change", function(){ changeCfg({k:parseInt(this.value, 10)}); });
+  $("normChk").addEventListener("change", function(){ changeCfg({norm:this.checked}); });
+  $("ixSel").addEventListener("change", function(){ changeCfg({probe:parseInt(this.value, 10)}); });
+  $("plane").addEventListener("click", function(e){
+    var v = S.view, svg = this, r = svg.getBoundingClientRect();
+    if(!v || !r.width) return;
+    var sx = (e.clientX - r.left) / r.width * 440, sy = (e.clientY - r.top) / r.height * 440;
+    var x = (sx - v.M) / v.W * v.R, y = (v.M + v.W - sy) / v.W * v.R;
+    if(x < 0.05 || y < 0.05 || x > v.R || y > v.R) return;
+    if(S.cfg.norm){ x = Math.min(x, 1.2); y = Math.min(y, 1.2); }
+    changeCfg({q:{t:"自己放的點", x:Math.round(x * 10) / 10 || 0.1, y:Math.round(y * 10) / 10 || 0.1}});
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".mode-btn"), function(b){
+    b.addEventListener("click", function(){ setMode(b.getAttribute("data-mode")); });
+  });
+  document.addEventListener("keydown", function(e){
+    var t = e.target;
+    if(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT")) return;
+    if(S.mode === "demo"){
+      if(e.key === "ArrowRight"){ e.preventDefault(); stopPlay(); next(); }
+      else if(e.key === "ArrowLeft"){ e.preventDefault(); prev(); }
+      else if(e.key === " "){ e.preventDefault(); togglePlay(); }
+    } else if(e.key === "ArrowLeft"){ e.preventDefault(); prev(); }
+  });
+
+  /* ---------- 9. 啟動 ---------- */
+  renderAlgo();
+  loadLevel(0);
+
+})();
+</script>
+</body>
+</html>
