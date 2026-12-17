@@ -165,8 +165,8 @@ pre.code i{color:color-mix(in srgb,var(--jade) 85%,var(--ink))}
     <span class="crumb">26 · 向量相似度搜尋</span>
     <div class="jump">
       <a href="#s0"><span class="n">00</span>定義</a>
-      <a href="#s1"><span class="n">01</span>玩法</a>
-      <a href="#s2"><span class="n">02</span>遊戲</a>
+      <a href="#s1"><span class="n">01</span>練習</a>
+      <a href="#s2"><span class="n">02</span>互動</a>
       <a href="#s3"><span class="n">03</span>原理</a>
       <a href="#s4"><span class="n">04</span>程式</a>
     </div>
@@ -178,7 +178,7 @@ pre.code i{color:color-mix(in srgb,var(--jade) 85%,var(--ink))}
   <header class="hero">
     <p class="eyebrow">Game 26 · Vector Similarity Search</p>
     <h1>向量相似度搜尋</h1>
-    <p class="lede">25 關的 RAG 把問題和文件都變成向量，再挑出「最像」的幾段。這一關把「最像」拆開來看：同一組向量，用內積、歐氏距離、餘弦相似度三種量法，排出來的名次可能完全不同；資料一多，一筆一筆比太慢，就要靠分群索引先縮小範圍，代價是可能漏掉真正最像的那一筆。</p>
+    <p class="lede">第 25 關的 RAG 將問題與文件轉換為向量，再取出相似度最高的若干段落。本單元進一步分析「相似」的定義：同一組向量以內積、歐氏距離與餘弦相似度衡量時，排序結果可能完全不同。資料量增加後，逐筆比對的成本過高，須以分群索引先縮小搜尋範圍，其代價是可能遺漏真正最相似的資料。</p>
     <div class="facts">
       <div class="fact"><span>核心結構</span><b>向量＋堆積＋分群索引</b></div>
       <div class="fact"><span>難度</span><b>進階</b></div>
@@ -200,138 +200,140 @@ pre.code i{color:color-mix(in srgb,var(--jade) 85%,var(--ink))}
     <div class="sec-head">
       <span class="sec-num">00</span>
       <div>
-        <h2>先搞懂：向量相似度到底在比什麼</h2>
-        <p class="sub">沒學過程式也看得懂。先把名詞和定義弄清楚，後面的遊戲才不會霧煞煞。</p>
+        <h2>向量相似度的定義與基本概念</h2>
+        <p class="sub">說明向量相似度搜尋要解決的問題、形式定義，以及後續章節使用的術語。</p>
       </div>
     </div>
     <div class="sec-body">
       <div class="block" data-lv="core">
-        <h3>一句話定義</h3>
+        <h3>向量相似度搜尋的定義</h3>
         <div class="defbox">
           <span class="deftag">DEFINITION · 定義</span>
-          <div class="defline">向量相似度搜尋是 <em>把每筆資料表示成一串數字（向量），再用一種量法找出和查詢向量最接近的 k 筆</em>。</div>
-          <p>白話補一句：電腦看不懂「意思」，但會比數字。只要「意思相近的東西，向量也相近」，找相似的意思就變成找相近的數字。</p>
+          <div class="defline">向量相似度搜尋是 <em>將每筆資料表示為一組數值（向量），再以選定的衡量方式找出與查詢向量最接近的 k 筆資料</em>。</div>
+          <p>電腦無法直接比較語意，但能比較數值。只要語意相近的資料對應到相近的向量，語意的比對即可轉化為向量之間的數值比較。</p>
         </div>
-        <div class="callout" data-k="key"><span class="tag">目的</span><span class="txt">搜尋、推薦、RAG 都要回答同一個問題：「和這個最像的是哪幾個？」就像在地圖上找離你最近的幾家餐廳，只是這張地圖有幾百個方向。</span></div>
+        <div class="callout" data-k="key"><span class="tag">目的</span><span class="txt">搜尋、推薦與 RAG 皆需回答同一個問題：「與查詢最相似的是哪幾筆資料？」其概念類似在地圖上找出距離最近的幾個地點，差別在於向量空間通常有數百個維度。</span></div>
       </div>
 
       <div class="block">
-        <h3>先認識這些詞（照順序讀，後面的詞會用到前面的）</h3>
+        <h3>核心術語</h3>
+        <p>以下術語依序排列，後面的術語會用到前面的定義。</p>
         <div class="terms">
           <div class="term">
             <div class="tn">向量 <small>vector</small></div>
-            <div class="td">一串有順序的數字，例如 (1.2, 0.3)。每一格代表一個特徵的強弱。</div>
-            <div class="ta">每筆資料是 2 格：第 1 格是「寵物」程度，第 2 格是「交通」程度，畫成平面上的一個點。</div>
+            <div class="td">有順序的一組數值，例如 (1.2, 0.3)。每個分量代表一項特徵的強度。</div>
+            <div class="ta">每筆資料有 2 個分量：第 1 個為「寵物」程度，第 2 個為「交通」程度，對應平面上的一個點。</div>
           </div>
           <div class="term">
             <div class="tn">維度 <small>dimension, d</small></div>
-            <div class="td">向量有幾格。真實的文字向量常有 768 或 1536 維。</div>
-            <div class="ta">d = 2，才畫得出來。道理和幾百維完全一樣。</div>
+            <div class="td">向量的分量個數。實際的文字向量常為 768 或 1536 維。</div>
+            <div class="ta">本單元取 d = 2 以便繪圖，計算原理與高維度相同。</div>
           </div>
           <div class="term">
             <div class="tn">長度 <small>norm, |a|</small></div>
-            <div class="td">從原點走到這個點的直線距離，√(每格平方相加)。</div>
-            <div class="ta">「貓咪飼養大全」是長文，提到很多次寵物，所以向量很長（4.64）；「貓」只有 1.24。</div>
+            <div class="td">原點到該點的直線距離，即各分量平方和的平方根。</div>
+            <div class="ta">「貓咪飼養大全」為長篇文件，寵物相關內容出現次數多，向量長度為 4.64；「貓」僅 1.24。</div>
           </div>
           <div class="term">
             <div class="tn">內積 <small>dot product, a·b</small></div>
-            <div class="td">兩個向量對應的格子相乘再加總。方向越一致、長度越長，內積越大。</div>
-            <div class="ta">分數越大越像，但長向量天生占便宜（第 3 關）。</div>
+            <div class="td">兩向量對應分量相乘後加總。方向越一致、長度越長，內積越大。</div>
+            <div class="ta">數值越大表示越相似，但長向量的分數會系統性偏高（第 3 關）。</div>
           </div>
           <div class="term">
             <div class="tn">歐氏距離 <small>Euclidean distance</small></div>
-            <div class="td">兩個點之間拉一條直線的長度。距離越小越像。</div>
-            <div class="ta">平面上的虛線長度。方向一樣但長度差很多，距離還是很遠（第 2 關）。</div>
+            <div class="td">兩點之間的直線距離。距離越小表示越相似。</div>
+            <div class="ta">即平面上虛線的長度。兩向量方向相同但長度差異大時，距離仍然很大（第 2 關）。</div>
           </div>
           <div class="term">
             <div class="tn">餘弦相似度 <small>cosine similarity</small></div>
-            <div class="td">只看兩個向量的夾角：內積 ÷ (兩個長度相乘)。方向相同是 1，垂直是 0，相反是 −1。</div>
-            <div class="ta">從原點畫出兩支箭頭，看夾角大小（第 1 關）。</div>
+            <div class="td">僅衡量兩向量的夾角，定義為內積除以兩向量長度的乘積。方向相同為 1，垂直為 0，相反為 −1。</div>
+            <div class="ta">由原點畫出兩個向量，比較其夾角大小（第 1 關）。</div>
           </div>
           <div class="term">
             <div class="tn">正規化 <small>normalization</small></div>
-            <div class="td">把向量除以自己的長度，變成長度 1，只留下方向。</div>
-            <div class="ta">打開「正規化」，所有點都會落在半徑 1 的圓上（第 4 關）。</div>
+            <div class="td">將向量除以其長度，使長度成為 1，僅保留方向資訊。</div>
+            <div class="ta">勾選「正規化」後，所有點皆位於半徑 1 的單位圓上（第 4 關）。</div>
           </div>
           <div class="term">
             <div class="tn">k 近鄰 <small>k-nearest neighbors, kNN</small></div>
-            <div class="td">和查詢最像的前 k 筆資料。</div>
-            <div class="ta">用堆積邊看邊留：找最大的 k 個用最小堆積，找最小的 k 個用最大堆積。</div>
+            <div class="td">與查詢最相似的前 k 筆資料。</div>
+            <div class="ta">以堆積在掃描過程中保留候選：取最大的 k 個使用最小堆積，取最小的 k 個使用最大堆積。</div>
           </div>
           <div class="term">
             <div class="tn">暴力搜尋 <small>brute-force / flat search</small></div>
-            <div class="td">每一筆都算一次分數，保證找到正確答案，但資料越多越慢。</div>
-            <div class="ta">「索引」選「暴力搜尋」，10 個點全部算過。</div>
+            <div class="td">對每筆資料都計算一次分數，保證得到正確答案，但計算量隨資料量線性成長。</div>
+            <div class="ta">「索引」設為「暴力搜尋」時，10 個點全部計算。</div>
           </div>
           <div class="term">
             <div class="tn">分群索引 <small>IVF, inverted file index</small></div>
-            <div class="td">事先把資料分成幾群、算出每群的中心；查詢時先比中心，只搜最近的幾群。</div>
-            <div class="ta">C1 寵物群、C2 交通群、C3 混合群，中心畫成 ✕（第 6、7 關）。</div>
+            <div class="td">預先將資料分群並計算各群中心；查詢時先與中心比較，僅搜尋最接近的若干群。</div>
+            <div class="ta">本單元分為 C1 寵物群、C2 交通群、C3 混合群，群中心以 ✕ 標示（第 6、7 關）。</div>
           </div>
           <div class="term">
             <div class="tn">近似最近鄰 <small>ANN, approximate nearest neighbor</small></div>
-            <div class="td">犧牲一點正確性換速度的搜尋法。分群索引就是其中一種。</div>
-            <div class="ta">只搜 1 群時，真正最像的點剛好在沒搜的那一群，就漏掉了。</div>
+            <div class="td">以少量正確性換取速度的搜尋方法，分群索引即屬此類。</div>
+            <div class="ta">僅搜尋 1 群時，若真正最相似的點位於未搜尋的群，即會被遺漏。</div>
           </div>
           <div class="term">
             <div class="tn">召回率 <small>recall@k</small></div>
-            <div class="td">近似搜尋找到的前 k 名，有幾個真的在正確答案的前 k 名裡。</div>
-            <div class="ta">右側統計的「召回率」，1/2 代表兩個只對一個。</div>
+            <div class="td">近似搜尋所得的前 k 名中，屬於正確前 k 名的比例。</div>
+            <div class="ta">即右側統計中的「召回率」；1/2 表示兩筆中僅一筆正確。</div>
           </div>
         </div>
       </div>
 
       <div class="block">
-        <h3>看圖判斷：用餘弦相似度比，哪些算「很像」？</h3>
+        <h3>圖例：以餘弦相似度判斷相似程度</h3>
         <div class="figs">
           <figure class="fig" data-k="ok"><svg viewBox="0 0 220 140" aria-hidden="true">
             <circle class="o" cx="24" cy="118" r="4"/>
             <line class="v2" x1="24" y1="118" x2="200" y2="30"/><circle class="e2" cx="200" cy="30" r="5"/>
             <line class="v1" x1="24" y1="118" x2="90" y2="85"/><circle class="e1" cx="90" cy="85" r="5"/>
             <text x="120" y="96">一長一短</text></svg>
-            <figcaption><b class="verdict">✔ 很像。</b>方向完全相同，只是長短不同。餘弦只看方向，等於 1。</figcaption></figure>
+            <figcaption><b class="verdict">✔ 相似度最高。</b>方向相同，僅長度不同。餘弦僅考慮方向，其值為 1。</figcaption></figure>
           <figure class="fig" data-k="ok"><svg viewBox="0 0 220 140" aria-hidden="true">
             <circle class="o" cx="24" cy="118" r="4"/>
             <line class="v1" x1="24" y1="118" x2="196" y2="62"/><circle class="e1" cx="196" cy="62" r="5"/>
             <line class="v2" x1="24" y1="118" x2="170" y2="28"/><circle class="e2" cx="170" cy="28" r="5"/>
             <path class="an" d="M74 102 A52 52 0 0 0 68 91"/><text x="84" y="92">約 14°</text></svg>
-            <figcaption><b class="verdict">✔ 像。</b>夾角很小，餘弦約 0.97。</figcaption></figure>
+            <figcaption><b class="verdict">✔ 相似。</b>夾角小，餘弦約為 0.97。</figcaption></figure>
           <figure class="fig" data-k="no"><svg viewBox="0 0 220 140" aria-hidden="true">
             <circle class="o" cx="24" cy="118" r="4"/>
             <line class="v1" x1="24" y1="118" x2="196" y2="118"/><circle class="e1" cx="196" cy="118" r="5"/>
             <line class="v2" x1="24" y1="118" x2="24" y2="16"/><circle class="e2" cx="24" cy="16" r="5"/>
             <path class="an" d="M54 118 A30 30 0 0 0 24 88"/><text x="52" y="92">90°</text></svg>
-            <figcaption><b class="verdict">✘ 不像。</b>互相垂直，餘弦 = 0，兩者沒有共同的特徵。</figcaption></figure>
+            <figcaption><b class="verdict">✘ 不相似。</b>兩向量互相垂直，餘弦為 0，表示沒有共同特徵。</figcaption></figure>
           <figure class="fig" data-k="no"><svg viewBox="0 0 220 140" aria-hidden="true">
             <circle class="o" cx="110" cy="80" r="4"/>
             <line class="v1" x1="110" y1="80" x2="200" y2="80"/><circle class="e1" cx="200" cy="80" r="5"/>
             <line class="v2" x1="110" y1="80" x2="24" y2="80"/><circle class="e2" cx="24" cy="80" r="5"/>
             <text x="82" y="62">180°</text></svg>
-            <figcaption><b class="verdict">✘ 最不像。</b>方向相反，餘弦 = −1。</figcaption></figure>
+            <figcaption><b class="verdict">✘ 相似度最低。</b>方向相反，餘弦為 −1。</figcaption></figure>
         </div>
       </div>
 
       <div class="block">
-        <h3>容易搞混的幾件事</h3>
+        <h3>易混淆的概念</h3>
         <div class="tablewrap"><table>
-          <thead><tr><th>常被搞混的東西</th><th>一樣嗎？</th><th>差在哪</th></tr></thead>
+          <thead><tr><th>比較項目</th><th>是否相同</th><th>差異</th></tr></thead>
           <tbody>
-            <tr><td>距離 vs 相似度</td><td class="verdict no">不一樣</td><td>距離越<b>小</b>越像；相似度（內積、餘弦）越<b>大</b>越像。取前 k 名時，堆積的方向也要跟著反過來。</td></tr>
-            <tr><td>餘弦 vs 內積</td><td class="verdict no">一般不一樣</td><td>內積 = 餘弦 × 兩個長度。向量都正規化成長度 1 之後，兩者才相等。</td></tr>
-            <tr><td>歐氏距離 vs 餘弦</td><td class="verdict no">一般不一樣</td><td>歐氏距離把長度差也算進去，餘弦完全不管長度。正規化之後，兩者排出的名次相同。</td></tr>
-            <tr><td>暴力搜尋 vs 分群索引</td><td class="verdict no">不一樣</td><td>暴力搜尋保證正確但慢；分群索引快很多，但可能漏掉真正最像的資料。</td></tr>
-            <tr><td>25 關的 top-k vs 本關</td><td class="verdict ok">同一個想法</td><td>都是邊看邊用堆積留下前 k 名。本關多了「換量法」和「先縮小範圍」兩件事。</td></tr>
+            <tr><td>距離 vs 相似度</td><td class="verdict no">不一樣</td><td>距離越<b>小</b>越相似；相似度（內積、餘弦）越<b>大</b>越相似。取前 k 名時，堆積的方向須隨之相反。</td></tr>
+            <tr><td>餘弦 vs 內積</td><td class="verdict no">一般不一樣</td><td>內積 = 餘弦 × 兩向量長度。向量皆正規化為長度 1 後，兩者才相等。</td></tr>
+            <tr><td>歐氏距離 vs 餘弦</td><td class="verdict no">一般不一樣</td><td>歐氏距離會計入長度差異，餘弦則不考慮長度。正規化後，兩者的排序結果相同。</td></tr>
+            <tr><td>暴力搜尋 vs 分群索引</td><td class="verdict no">不一樣</td><td>暴力搜尋保證正確但速度慢；分群索引速度快，但可能遺漏真正最相似的資料。</td></tr>
+            <tr><td>第 25 關的 top-k vs 本關</td><td class="verdict ok">原理相同</td><td>皆在掃描過程中以堆積保留前 k 名。本關另外探討「衡量方式的選擇」與「搜尋範圍的縮小」。</td></tr>
           </tbody>
         </table></div>
       </div>
 
       <div class="block">
-        <h3>自我檢查（先自己想，再點開看答案）</h3>
+        <h3>觀念檢核</h3>
+        <p>請先自行作答，再展開參考答案對照。</p>
         <div class="check">
           <details><summary>(3, 4) 的長度是多少？</summary><div class="ans">√(3² + 4²) = √25 = 5。</div></details>
-          <details><summary>(1, 0) 和 (5, 0) 的餘弦相似度是多少？歐氏距離呢？</summary><div class="ans">餘弦 = 1，因為方向完全相同；歐氏距離 = 4。同一對向量，一個說「一模一樣」，一個說「差很遠」。</div></details>
-          <details><summary>要找「距離最小」的 3 筆，該用最小堆積還是最大堆積？</summary><div class="ans">最大堆積。堆頂放目前 3 名裡距離最大、最容易被換掉的那一筆，新資料只要比堆頂近就換掉它。</div></details>
-          <details><summary>分群索引為什麼可能找錯？</summary><div class="ans">它只搜和查詢最近的幾群。如果真正最像的資料被分在另一群（常發生在兩群的交界附近），這次根本不會被算到。</div></details>
+          <details><summary>(1, 0) 和 (5, 0) 的餘弦相似度是多少？歐氏距離呢？</summary><div class="ans">餘弦 = 1，因為方向相同；歐氏距離 = 4。同一對向量，在餘弦下判定為完全相似，在歐氏距離下卻相距甚遠。</div></details>
+          <details><summary>要找「距離最小」的 3 筆，該用最小堆積還是最大堆積？</summary><div class="ans">最大堆積。堆頂存放目前 3 名中距離最大、最先應被取代的一筆；新資料距離小於堆頂時即取代之。</div></details>
+          <details><summary>分群索引為什麼可能找錯？</summary><div class="ans">分群索引僅搜尋與查詢最接近的幾群。若真正最相似的資料被分到其他群（常見於兩群交界附近），該筆資料不會被計算。</div></details>
         </div>
       </div>
     </div>
@@ -342,57 +344,82 @@ pre.code i{color:color-mix(in srgb,var(--jade) 85%,var(--ink))}
     <div class="sec-head">
       <span class="sec-num">01</span>
       <div>
-        <h2>怎麼玩・你會學到什麼</h2>
-        <p class="sub">先看這一段，再往下玩。</p>
+        <h2>練習目的、作法與步驟</h2>
+        <p class="sub">操作遊戲前，請先了解本練習的設計與預期成果。</p>
       </div>
     </div>
     <div class="sec-body">
+      <div class="block">
+        <h3>練習總覽</h3>
+        <div class="tablewrap"><table>
+          <thead><tr><th>項目</th><th>說明</th></tr></thead>
+          <tbody>
+            <tr><td><b>目的</b></td><td>比較內積、歐氏距離與餘弦相似度的排序差異，理解向量長度的影響、正規化的作用、堆積方向的選擇，以及分群索引在速度與召回率之間的取捨。</td></tr>
+            <tr><td><b>作法</b></td><td>以 10 筆二維向量資料（橫軸為「寵物」程度、縱軸為「交通」程度）作為資料庫。7 個關卡各聚焦一個因素：三種衡量方式、正規化、最大堆積與分群索引。</td></tr>
+            <tr><td><b>架構</b></td><td>資料層（向量、群）→ 計算層（衡量方式、正規化）→ 選取層（堆積、分群索引）→ 評估（與暴力搜尋比對、召回率）。原理見 03，程式架構見 04。</td></tr>
+            <tr><td><b>成果</b></td><td>完成第 1 關的手算驗證、三種衡量方式的排序比較，以及一則分群索引遺漏案例的分析。</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+      <div class="block">
+        <h3>練習步驟</h3>
+        <ol class="steps">
+          <li><b>研讀定義。</b>閱讀 00，確認能說明各術語的意義。</li>
+          <li><b>比較衡量方式。</b>以演示模式依序執行第 1～3 關，記錄同一查詢在三種衡量方式下的前 2 名。</li>
+          <li><b>手算驗證。</b>依 03 的手算表驗算第 1 關的餘弦值，並與畫面比對。</li>
+          <li><b>觀察正規化。</b>執行第 4 關並切換衡量方式，確認排序是否一致，再以 03 的公式說明原因。</li>
+          <li><b>練習堆積方向。</b>執行第 5 關，說明取距離最小的 k 筆時為何使用最大堆積。</li>
+          <li><b>分析分群索引。</b>比較第 6 關與第 7 關的召回率與計算次數，說明遺漏發生的原因。</li>
+          <li><b>檢驗理解。</b>切換闖關模式，在答案揭曉前自行判斷每一步的結果。</li>
+          <li><b>設計反例。</b>點選平面移動查詢點，找出一組使三種衡量方式排序不同的查詢，並說明原因。</li>
+        </ol>
+      </div>
       <div class="cols">
         <div class="block">
-          <h3>怎麼玩</h3>
-          <p>平面上有 10 筆資料（點）和一個查詢 Q（橘色菱形）。橫軸是「寵物」程度，縱軸是「交通」程度。程式一筆一筆算分數，用堆積留下前 k 名。</p>
+          <h3>操作方式</h3>
+          <p>平面上有 10 筆資料（點）與一個查詢 Q（橘色菱形）。程式逐筆計算分數，並以堆積保留前 k 名。</p>
           <h4>演示模式</h4>
           <ol class="steps">
-            <li>挑一個<b>關卡</b>，或在上方換量法、k、正規化、索引。</li>
-            <li>按 <b>下一步</b>，看目前比對的點、算出的分數、堆積怎麼變。</li>
-            <li><b>點平面任一處</b>可以把查詢 Q 移過去，自己找反例。</li>
+            <li>選擇<b>關卡</b>，或於上方調整衡量方式、k、正規化與索引。</li>
+            <li>按<b>下一步</b>，觀察目前比對的點、計算所得的分數與堆積的變化。</li>
+            <li><b>點選平面任一處</b>可將查詢 Q 移至該位置，用以驗證不同情境。</li>
           </ol>
           <h4>闖關模式</h4>
           <ol class="steps">
-            <li>每一步先問你：分數越大越好嗎？這筆進得了前 k 名嗎？要先搜哪一群？</li>
-            <li>答對得分，連對加分；答錯立刻說明理由。</li>
+            <li>系統隱藏結果，由學習者判斷分數大小的意義、資料能否進入前 k 名，以及應優先搜尋的群。</li>
+            <li>答對得分，連續答對有加分；答錯時顯示說明。</li>
           </ol>
-          <div class="callout" data-k="key">
+          <div class="callout" data-k="ok">
             <span class="tag">操作</span>
             <span class="txt">鍵盤 <b>→</b> 下一步、<b>←</b> 上一步、<b>空白鍵</b> 播放／暫停。</span>
           </div>
         </div>
         <div class="block">
-          <h3>你會學到什麼</h3>
+          <h3>學習目標</h3>
+          <p>完成本單元後，應能：</p>
           <ul class="bullets">
-            <li><b>三種量法</b> —— 內積、歐氏距離、餘弦怎麼算，以及為什麼同一個查詢會排出不同名次。</li>
-            <li><b>長度的影響</b> —— 內積偏愛長向量，歐氏距離懲罰長向量，餘弦不管長度。</li>
-            <li><b>正規化</b> —— 長度都變成 1 之後，三種量法的名次一致；所以實務上常先正規化，再用最便宜的內積。</li>
-            <li><b>堆積的方向</b> —— 找最大的 k 個用最小堆積，找最小的 k 個用最大堆積。</li>
-            <li><b>分群索引</b> —— 先比群中心再只搜幾群，用召回率換速度。</li>
-            <li><b>複雜度</b> —— 暴力搜尋每次查詢 O(n·d + n log k)；分群索引約 O(c·d + nprobe·(n/c)·d)。</li>
+            <li><b>計算三種衡量方式</b> —— 內積、歐氏距離與餘弦相似度，並解釋同一查詢為何產生不同排序。</li>
+            <li><b>說明長度的影響</b> —— 內積偏好長向量，歐氏距離對長向量不利，餘弦不受長度影響。</li>
+            <li><b>推導正規化的效果</b> —— 證明長度為 1 時三種衡量方式的排序一致，並說明實務上為何先正規化再使用內積。</li>
+            <li><b>選擇堆積方向</b> —— 取最大的 k 個使用最小堆積，取最小的 k 個使用最大堆積。</li>
+            <li><b>評估分群索引</b> —— 說明 nprobe 對計算量與召回率的影響。</li>
+            <li><b>分析複雜度</b> —— 暴力搜尋為 O(n·d + n log k)；分群索引約為 O(c·d + nprobe·(n/c)·d)。</li>
           </ul>
-          <div class="callout" data-k="ok">
-            <span class="tag">建議順序</span>
-            <span class="txt">第 1～3 關用同一個查詢比較三種量法，第 4 關看正規化如何讓它們一致，第 5 關練最大堆積，第 6、7 關看分群索引如何漏掉、又如何找回。</span>
+          <div class="callout" data-k="no">
+            <span class="tag">注意</span>
+            <span class="txt">本單元的向量為<b>教學用的手動設定值</b>，並非實際 Embedding 模型的輸出。採用二維向量僅為便於繪圖，實際系統的向量通常有數百至上千維。</span>
           </div>
         </div>
       </div>
     </div>
   </section>
-
   <!-- ============ 02 遊戲 ============ -->
   <section class="sec" id="s2">
     <div class="sec-head">
       <span class="sec-num">02</span>
       <div>
-        <h2>開始玩</h2>
-        <p class="sub">選關卡 → 一步一步走 → 看分數、堆積、群怎麼變化。</p>
+        <h2>互動練習</h2>
+        <p class="sub">選擇關卡後逐步執行，觀察分數、堆積與分群索引的變化。</p>
       </div>
     </div>
     <div class="sec-body">
@@ -408,7 +435,7 @@ pre.code i{color:color-mix(in srgb,var(--jade) 85%,var(--ink))}
       <div class="bar">
         <span class="bar-label">設定</span>
         <div class="ctl">
-          <label for="mSel">量法</label>
+          <label for="mSel">衡量方式</label>
           <select id="mSel"><option value="cos">餘弦相似度</option><option value="l2">歐氏距離</option><option value="dot">內積</option></select>
         </div>
         <div class="ctl">
@@ -433,7 +460,7 @@ pre.code i{color:color-mix(in srgb,var(--jade) 85%,var(--ink))}
         <div class="panel">
           <div class="panel-head">
             <h3 class="panel-title">二維向量平面</h3>
-            <span class="panel-note">真實向量有幾百維，這裡用 2 維才畫得出來</span>
+            <span class="panel-note">實際向量有數百維，此處以 2 維呈現</span>
           </div>
 
           <div class="qcard">
@@ -444,7 +471,7 @@ pre.code i{color:color-mix(in srgb,var(--jade) 85%,var(--ink))}
           </div>
 
           <div class="planewrap"><svg id="plane" viewBox="0 0 440 440" role="img" aria-label="向量平面"></svg></div>
-          <p class="planehint">點平面任一處，可以把查詢 Q 移到那裡。</p>
+          <p class="planehint">點選平面任一處，可將查詢 Q 移至該位置。</p>
 
           <div class="dsgrid">
             <div class="dsbox">
@@ -454,7 +481,7 @@ pre.code i{color:color-mix(in srgb,var(--jade) 85%,var(--ink))}
             </div>
             <div class="dsbox">
               <div class="vlabel">RESULT · 結果與正確答案</div>
-              <div class="rline" id="result">全部看完才知道。</div>
+              <div class="rline" id="result">完成全部比對後顯示。</div>
             </div>
           </div>
 
@@ -482,8 +509,8 @@ pre.code i{color:color-mix(in srgb,var(--jade) 85%,var(--ink))}
           <div class="say" id="say" data-k="start" aria-live="polite">
             <span class="say-badge" id="sayBadge">START</span>
             <div class="say-body">
-              <div class="say-title" id="sayTitle">選一個關卡開始</div>
-              <div class="say-text" id="sayText">按「下一步」一格一格走。</div>
+              <div class="say-title" id="sayTitle">請選擇關卡</div>
+              <div class="say-text" id="sayText">按「下一步」逐步執行。</div>
             </div>
           </div>
         </div>
@@ -506,20 +533,20 @@ pre.code i{color:color-mix(in srgb,var(--jade) 85%,var(--ink))}
               <h3 class="panel-title">歷程</h3>
               <span class="panel-note" id="logNote"></span>
             </div>
-            <ol class="log" id="log"><li class="log-empty">還沒開始。</li></ol>
+            <ol class="log" id="log"><li class="log-empty">尚未開始。</li></ol>
           </div>
         </div>
       </div>
 
       <div class="panel algo-panel">
         <div class="panel-head">
-          <h3 class="panel-title">搜尋（C++）——玩到哪，亮到哪</h3>
+          <h3 class="panel-title">搜尋（C++）——目前執行的程式行</h3>
           <span class="panel-note">O(n·d + n log k)</span>
         </div>
         <ol class="algo" id="algo"></ol>
         <div class="algo-doc idle" id="algoDoc">
           <span class="ln" id="algoDocLn">—</span>
-          <span id="algoDocTxt">按「下一步」後，這裡會說明目前亮起的程式行。</span>
+          <span id="algoDocTxt">按「下一步」後，此處將說明目前標示的程式行。</span>
         </div>
         <details class="algo-all" open>
           <summary>程式逐行說明</summary>
@@ -534,86 +561,86 @@ pre.code i{color:color-mix(in srgb,var(--jade) 85%,var(--ink))}
     <div class="sec-head">
       <span class="sec-num">03</span>
       <div>
-        <h2>這個功能是怎麼做到的</h2>
-        <p class="sub">從問題定義走到完整演算法，中間每一個判斷為什麼非要不可。</p>
+        <h2>原理與分析</h2>
+        <p class="sub">由問題定義推導至完整演算法，並說明各設計決策的理由與代價。</p>
       </div>
     </div>
     <div class="sec-body">
 
       <div class="block">
         <h3>問題定義</h3>
-        <p>給 n 筆 d 維向量 v<sub>1</sub>…v<sub>n</sub>、一個查詢向量 q、一個正整數 k，找出和 q「最像」的 k 筆。「最像」要先選一種量法才有意義。</p>
+        <p>給定 n 筆 d 維向量 v<sub>1</sub>…v<sub>n</sub>、查詢向量 q 與正整數 k，找出與 q 最相似的 k 筆。「最相似」須先選定衡量方式才有明確意義。</p>
         <div class="tablewrap"><table>
-          <thead><tr><th>量法</th><th class="mono">算式</th><th>越像時</th><th>在不在乎長度</th></tr></thead>
+          <thead><tr><th>衡量方式</th><th class="mono">算式</th><th>越相似時</th><th>是否受長度影響</th></tr></thead>
           <tbody>
-            <tr><td><b>內積</b></td><td class="mono">a·b = Σ aⱼbⱼ</td><td>越大</td><td>在乎，越長越大</td></tr>
-            <tr><td><b>歐氏距離</b></td><td class="mono">√Σ (aⱼ−bⱼ)²</td><td>越小</td><td>在乎，長度差也算距離</td></tr>
-            <tr><td><b>餘弦相似度</b></td><td class="mono">a·b ÷ (|a|·|b|)</td><td>越大（最大 1）</td><td>不在乎，只看方向</td></tr>
+            <tr><td><b>內積</b></td><td class="mono">a·b = Σ aⱼbⱼ</td><td>越大</td><td>是，長度越長數值越大</td></tr>
+            <tr><td><b>歐氏距離</b></td><td class="mono">√Σ (aⱼ−bⱼ)²</td><td>越小</td><td>是，長度差異計入距離</td></tr>
+            <tr><td><b>餘弦相似度</b></td><td class="mono">a·b ÷ (|a|·|b|)</td><td>越大（最大 1）</td><td>否，僅考慮方向</td></tr>
           </tbody>
         </table></div>
       </div>
 
       <div class="block" data-lv="core">
-        <h3>先破除一個直覺：「分數最高就是最像」</h3>
-        <p>同一個查詢「我想養貓」(2.0, 0.5)，三種量法的前 2 名（遊戲第 1～3 關）：</p>
+        <h3>排序結果取決於衡量方式</h3>
+        <p>以同一查詢「我想養貓」(2.0, 0.5) 為例，三種衡量方式的前 2 名如下（第 1～3 關）：</p>
         <div class="tablewrap"><table>
-          <thead><tr><th>量法</th><th>第 1 名</th><th>第 2 名</th><th>問題出在哪</th></tr></thead>
+          <thead><tr><th>衡量方式</th><th>第 1 名</th><th>第 2 名</th><th>分析</th></tr></thead>
           <tbody>
-            <tr><td>餘弦</td><td>P1 貓（1.000）</td><td>P3 貓咪飼養大全（0.993）</td><td>—（只看方向，最符合直覺）</td></tr>
-            <tr><td>歐氏距離</td><td>P4 寵物店（0.70）</td><td>P1 貓（0.82）</td><td>P3 方向幾乎一樣，卻因為太長、距離 2.60 而落榜</td></tr>
-            <tr><td>內積</td><td>P3 貓咪飼養大全（9.50）</td><td>P10 寵物搬家服務（8.60）</td><td>P10 一半在講交通，只因為向量長就擠進來；最像的 P1 只有 2.55</td></tr>
+            <tr><td>餘弦</td><td>P1 貓（1.000）</td><td>P3 貓咪飼養大全（0.993）</td><td>僅考慮方向，結果與語意最為一致</td></tr>
+            <tr><td>歐氏距離</td><td>P4 寵物店（0.70）</td><td>P1 貓（0.82）</td><td>P3 方向與查詢幾乎相同，但因長度差異，距離為 2.60 而未入選</td></tr>
+            <tr><td>內積</td><td>P3 貓咪飼養大全（9.50）</td><td>P10 寵物搬家服務（8.60）</td><td>P10 約半數內容與交通相關，僅因向量較長而入選；最相似的 P1 僅 2.55</td></tr>
           </tbody>
         </table></div>
         <div class="callout" data-k="no">
           <span class="tag">易錯</span>
-          <span class="txt">「分數最高」只是在某一種量法下最高。量法沒選對，長文件、重複很多次關鍵字的資料就會被高估或低估。</span>
+          <span class="txt">「分數最高」僅在特定衡量方式下成立。衡量方式選擇不當時，長篇文件或關鍵字重複出現的資料會被高估或低估。</span>
         </div>
       </div>
 
       <div class="block" data-lv="core">
-        <h3>關鍵觀察：正規化之後，三種量法變成同一件事</h3>
-        <p>把每個向量除以自己的長度（â = a ÷ |a|），長度都變成 1。這時：</p>
+        <h3>正規化後三種衡量方式的等價性</h3>
+        <p>將每個向量除以其長度（â = a ÷ |a|），使長度皆為 1，則：</p>
         <div class="fml key">â·b̂ = cos(a, b)
 |â − b̂|² = |â|² + |b̂|² − 2 â·b̂ = 2 − 2·cos(a, b)</div>
-        <p>內積直接等於餘弦；距離的平方是「2 減掉兩倍餘弦」，餘弦越大、距離越小。所以三種量法排出的名次完全相同（遊戲第 4 關）。</p>
+        <p>內積等於餘弦；距離的平方為 2 − 2·cos，與餘弦呈單調遞減關係。因此三種衡量方式的排序完全相同（第 4 關）。</p>
         <div class="callout" data-k="key">
-          <span class="tag">所以</span>
-          <span class="txt">實務上常在存進資料庫前就先正規化，查詢時只算內積：內積只要乘加，不用開根號、不用除法，最快。</span>
+          <span class="tag">實務</span>
+          <span class="txt">實務上常於寫入資料庫前先行正規化，查詢時僅計算內積。內積只需乘法與加法，無須開根號與除法，計算成本最低。</span>
         </div>
       </div>
 
       <div class="block">
-        <h3>演算法：暴力搜尋＋堆積</h3>
+        <h3>演算法：暴力搜尋與堆積</h3>
         <ol class="steps">
-          <li><b>算查詢向量</b> —— 需要的話先正規化。</li>
-          <li><b>準備大小 k 的堆積</b> —— 相似度（越大越好）用最小堆積；距離（越小越好）用最大堆積。堆頂永遠是「留下來的裡面最差的」。</li>
-          <li><b>逐筆計算分數</b> —— 堆積沒滿就直接放；滿了就和堆頂比，比堆頂好才換掉堆頂。</li>
-          <li><b>全部看完</b> —— 把堆積裡的 k 筆由好到壞排好，就是答案。</li>
+          <li><b>計算查詢向量</b> —— 視需要先行正規化。</li>
+          <li><b>建立容量為 k 的堆積</b> —— 相似度（越大越好）使用最小堆積；距離（越小越好）使用最大堆積。堆頂恆為目前保留資料中最差的一筆。</li>
+          <li><b>逐筆計算分數</b> —— 堆積未滿時直接加入；已滿時與堆頂比較，優於堆頂才取代之。</li>
+          <li><b>完成掃描</b> —— 將堆積中的 k 筆依優劣排序，即為結果。</li>
         </ol>
         <div class="callout" data-k="no">
-          <span class="tag">最常漏</span>
-          <span class="txt">換成歐氏距離時忘了把堆積反過來。堆頂若放最小距離，會把最好的那筆丟掉、留下最差的。</span>
+          <span class="tag">常見錯誤</span>
+          <span class="txt">改用歐氏距離時未將堆積方向反轉。若堆頂存放最小距離，將會移除最佳的資料而保留最差的資料。</span>
         </div>
       </div>
 
       <div class="block">
-        <h3>手算一次（第 1 關：餘弦，k = 2）</h3>
-        <p>查詢 q = (2.0, 0.5)，|q| = 2.06。最小堆積的堆頂是留下來的兩筆裡分數較低的。</p>
+        <h3>手算範例（第 1 關：餘弦，k = 2）</h3>
+        <p>查詢 q = (2.0, 0.5)，|q| = 2.06。最小堆積的堆頂為保留的兩筆中分數較低者。</p>
         <div class="tablewrap"><table>
           <thead><tr><th class="mono">點</th><th class="mono">v</th><th class="mono">|v|</th><th class="mono">q·v</th><th class="mono">cos</th><th>動作</th><th class="mono">堆積（由高到低）</th></tr></thead>
           <tbody>
-            <tr><td class="mono">P1 貓</td><td class="mono">(1.2, 0.3)</td><td class="mono">1.24</td><td class="mono">2.55</td><td class="mono">1.000</td><td>沒滿，放入</td><td class="mono">P1</td></tr>
-            <tr><td class="mono">P2 狗</td><td class="mono">(1.0, 0.5)</td><td class="mono">1.12</td><td class="mono">2.25</td><td class="mono">0.976</td><td>沒滿，放入</td><td class="mono">P1, P2</td></tr>
-            <tr><td class="mono">P3 飼養大全</td><td class="mono">(4.6, 0.6)</td><td class="mono">4.64</td><td class="mono">9.50</td><td class="mono">0.993</td><td>0.993 &gt; 堆頂 0.976，換掉 P2</td><td class="mono">P1, P3</td></tr>
-            <tr><td class="mono">P4 寵物店</td><td class="mono">(2.0, 1.2)</td><td class="mono">2.33</td><td class="mono">4.60</td><td class="mono">0.957</td><td>沒超過堆頂 0.993，淘汰</td><td class="mono">P1, P3</td></tr>
-            <tr><td class="mono">P5～P10</td><td class="mono">…</td><td class="mono">…</td><td class="mono">…</td><td class="mono">0.405～0.880</td><td>都沒超過 0.993，淘汰</td><td class="mono">P1, P3</td></tr>
+            <tr><td class="mono">P1 貓</td><td class="mono">(1.2, 0.3)</td><td class="mono">1.24</td><td class="mono">2.55</td><td class="mono">1.000</td><td>未滿，加入</td><td class="mono">P1</td></tr>
+            <tr><td class="mono">P2 狗</td><td class="mono">(1.0, 0.5)</td><td class="mono">1.12</td><td class="mono">2.25</td><td class="mono">0.976</td><td>未滿，加入</td><td class="mono">P1, P2</td></tr>
+            <tr><td class="mono">P3 飼養大全</td><td class="mono">(4.6, 0.6)</td><td class="mono">4.64</td><td class="mono">9.50</td><td class="mono">0.993</td><td>0.993 &gt; 堆頂 0.976，取代 P2</td><td class="mono">P1, P3</td></tr>
+            <tr><td class="mono">P4 寵物店</td><td class="mono">(2.0, 1.2)</td><td class="mono">2.33</td><td class="mono">4.60</td><td class="mono">0.957</td><td>未超過堆頂 0.993，淘汰</td><td class="mono">P1, P3</td></tr>
+            <tr><td class="mono">P5～P10</td><td class="mono">…</td><td class="mono">…</td><td class="mono">…</td><td class="mono">0.405～0.880</td><td>皆未超過 0.993，淘汰</td><td class="mono">P1, P3</td></tr>
           </tbody>
         </table></div>
       </div>
 
       <div class="block" data-lv="core">
-        <h3>資料一多，暴力搜尋就太慢：分群索引</h3>
-        <p>每次查詢都要和 n 筆各算一次 d 維的乘加，共 n·d 次乘法。本關 10 × 2 = 20 次，真實系統動輒上百萬筆、768 維：</p>
+        <h3>大規模資料的加速：分群索引</h3>
+        <p>暴力搜尋每次查詢須與 n 筆資料各計算一次 d 維乘加，共 n·d 次乘法。本關為 10 × 2 = 20 次；實際系統常達百萬筆、768 維：</p>
         <div class="tablewrap"><table>
           <thead><tr><th>做法</th><th>一次查詢的乘法次數（n = 100 萬、d = 768）</th></tr></thead>
           <tbody>
@@ -622,41 +649,41 @@ pre.code i{color:color-mix(in srgb,var(--jade) 85%,var(--ink))}
           </tbody>
         </table></div>
         <ol class="steps">
-          <li><b>事先</b> —— 把資料分成 c 群（常用 k-means），記下每群的中心和成員。</li>
-          <li><b>查詢時</b> —— 先和 c 個中心比，挑最像的 nprobe 群。</li>
-          <li><b>只搜那幾群的成員</b> —— 其餘的群一筆都不算，照樣用堆積留前 k 名。</li>
+          <li><b>建立索引</b> —— 將資料分為 c 群（常用 k-means），記錄各群中心與成員。</li>
+          <li><b>選擇群</b> —— 查詢時先與 c 個中心比較，選出最相似的 nprobe 群。</li>
+          <li><b>搜尋成員</b> —— 僅計算選定群的成員，其餘群完全略過，同樣以堆積保留前 k 名。</li>
         </ol>
         <div class="callout" data-k="no">
           <span class="tag">代價</span>
-          <span class="txt">真正最像的資料如果落在沒搜的群，就會漏掉（第 6 關：「帶狗搭捷運」被分到交通群，只搜寵物群時找不到）。nprobe 調大可以提高召回率，但要算得更多（第 7 關）。本關資料只有 10 筆，分群反而比暴力多算；省時間要等資料量大才看得出來。</span>
+          <span class="txt">若真正最相似的資料位於未搜尋的群，即會被遺漏（第 6 關：「帶狗搭捷運」被分至交通群，僅搜尋寵物群時無法找到）。提高 nprobe 可提升召回率，但計算量隨之增加（第 7 關）。本關僅 10 筆資料，分群後的計算量反而高於暴力搜尋；加速效果須在大規模資料下才會顯現。</span>
         </div>
       </div>
 
       <div class="block">
         <h3>複雜度</h3>
         <ul class="bullets">
-          <li><b>暴力搜尋 O(n·d + n log k)</b> —— 每筆算一次分數 O(d)，每筆最多一次堆積操作 O(log k)。</li>
-          <li><b>分群索引 O(c·d + nprobe·(n/c)·d)</b> —— 先比 c 個中心，再搜 nprobe 群、每群約 n/c 筆（還要加上堆積的 log k）。</li>
-          <li><b>空間 O(n·d)</b> —— 每筆向量都要存下來；分群索引另外存 c 個中心和每筆屬於哪一群。</li>
+          <li><b>暴力搜尋 O(n·d + n log k)</b> —— 每筆計算一次分數 O(d)，並至多進行一次堆積操作 O(log k)。</li>
+          <li><b>分群索引 O(c·d + nprobe·(n/c)·d)</b> —— 先比較 c 個中心，再搜尋 nprobe 群，每群約 n/c 筆（另加堆積操作的 log k）。</li>
+          <li><b>空間 O(n·d)</b> —— 須儲存每筆向量；分群索引另需儲存 c 個中心及每筆資料所屬的群。</li>
         </ul>
       </div>
 
       <div class="block">
         <h3>常見誤解</h3>
         <ul class="bullets no">
-          <li><b>「餘弦相似度一定最好」</b> —— 若長度本身有意義（例如評分高低、熱門程度），內積反而比較合適。量法要依資料的意義選。</li>
-          <li><b>「距離近就是意思近」</b> —— 只有在長度不影響意思時才成立；第 2 關的長文因為太長，被距離誤判成不像。</li>
-          <li><b>「索引一定比較快」</b> —— 資料少時，先比中心反而多算；索引是為大資料設計的。</li>
-          <li><b>「向量資料庫找到的一定是最像的」</b> —— 大多數向量資料庫用近似搜尋，召回率通常是 95%～99%，不是 100%。</li>
+          <li><b>「餘弦相似度一定最佳」</b> —— 若長度本身具有意義（例如評分高低、熱門程度），內積反而較為合適。衡量方式應依資料的意義選擇。</li>
+          <li><b>「距離近即語意近」</b> —— 僅在長度不影響語意時成立；第 2 關的長篇文件即因長度而被歐氏距離誤判為不相似。</li>
+          <li><b>「索引必定較快」</b> —— 資料量少時，比較群中心反而增加計算量；索引是為大規模資料而設計。</li>
+          <li><b>「向量資料庫的結果必定是最相似的」</b> —— 多數向量資料庫採用近似搜尋，召回率通常為 95%～99%，並非 100%。</li>
         </ul>
       </div>
 
       <div class="block" data-lv="deep">
-        <h3>再往下：真實系統還用了哪些結構</h3>
+        <h3>延伸：實際系統採用的資料結構</h3>
         <ul class="bullets">
-          <li><b>HNSW（分層可導航小世界圖）</b> —— 把向量連成一張多層的圖，查詢時從最上層開始，每一步走到更像的鄰居。這是 21、22 關「圖」與「走訪」的直接應用，也是目前最常用的向量索引。</li>
-          <li><b>乘積量化（PQ）</b> —— 把每個向量切成幾段，每段用一個小編號代替，記憶體可以省到幾十分之一，算距離時查表即可。</li>
-          <li><b>常見工具</b> —— FAISS（Meta 的向量搜尋函式庫）、pgvector（PostgreSQL 的向量擴充）、Milvus、Chroma 等向量資料庫，內部都是本關的量法加上 IVF、HNSW、PQ 的組合。</li>
+          <li><b>HNSW（分層可導航小世界圖）</b> —— 將向量連接成多層圖，查詢時由最上層開始，每一步移往更相似的鄰居。此為第 21、22 關「圖」與「走訪」的直接應用，也是目前最常用的向量索引。</li>
+          <li><b>乘積量化（PQ）</b> —— 將每個向量分為若干段，每段以一個短編碼表示，可將記憶體用量降至數十分之一，計算距離時以查表完成。</li>
+          <li><b>常見工具</b> —— FAISS（Meta 的向量搜尋函式庫）、pgvector（PostgreSQL 的向量擴充）、Milvus、Chroma 等向量資料庫，內部皆為本單元的衡量方式結合 IVF、HNSW、PQ 等索引。</li>
         </ul>
       </div>
 
@@ -669,55 +696,55 @@ pre.code i{color:color-mix(in srgb,var(--jade) 85%,var(--ink))}
       <span class="sec-num">04</span>
       <div>
         <h2>程式架構與說明</h2>
-        <p class="sub">只講流程與分工，不逐行拆解。看懂這一段，你就能自己改這個遊戲。</p>
+        <p class="sub">說明程式的流程與分工，以及修改與擴充的方式。</p>
       </div>
     </div>
     <div class="sec-body">
 
       <div class="block">
         <h3>整體設計：先算完，再播放</h3>
-        <p>和前面的關卡一樣，buildSteps() 先把整個搜尋跑完，產生步驟陣列；畫面只負責把第 N 步畫出來。換量法、k、正規化、索引或移動查詢點，都是重新呼叫一次 buildSteps()。</p>
+        <p>與前面各關相同，buildSteps() 先執行完整的搜尋並產生步驟陣列，畫面僅負責繪製第 N 步。變更衡量方式、k、正規化、索引或查詢點時，皆重新呼叫 buildSteps()。</p>
         <div class="arch">
-          <div class="node" data-k="in">設定 cfg <small>查詢、量法、k、正規化、nprobe</small></div>
+          <div class="node" data-k="in">設定 cfg <small>查詢、衡量方式、k、正規化、nprobe</small></div>
           <div class="arrow"></div>
-          <div class="node" data-k="core">buildSteps(cfg) <small>算分數、維護堆積、比對正確答案</small></div>
+          <div class="node" data-k="core">buildSteps(cfg) <small>計算分數、維護堆積、比對正確答案</small></div>
           <div class="arrow"></div>
-          <div class="node" data-k="data">steps[] <small>每一格是當下的完整快照</small></div>
+          <div class="node" data-k="data">steps[] <small>每一步為當下狀態的完整快照</small></div>
           <div class="arrow"></div>
-          <div class="node">畫面只負責把 steps[目前步數] 畫出來</div>
+          <div class="node">畫面僅負責繪製 steps[目前步數]</div>
         </div>
       </div>
 
       <div class="block">
         <h3>模組分工</h3>
         <div class="tablewrap"><table>
-          <thead><tr><th>層</th><th class="mono">主要函式</th><th>負責什麼</th></tr></thead>
+          <thead><tr><th>層</th><th class="mono">主要函式</th><th>職責</th></tr></thead>
           <tbody>
-            <tr><td><b>資料</b></td><td class="mono">PTS / METRIC / LEVELS</td><td>10 個點與所屬的群、三種量法、7 個關卡。</td></tr>
-            <tr><td><b>資料層</b></td><td class="mono">buildSteps()</td><td>唯一真正跑演算法的地方，也順便用暴力法算出正確答案來算召回率。</td></tr>
-            <tr><td><b>畫面層</b></td><td class="mono">paintPlane / paintList / paintHeap / paintResult</td><td>各自只讀 steps[S.cur]，彼此不互相呼叫。</td></tr>
-            <tr><td><b>導覽</b></td><td class="mono">goto_ / next / prev</td><td>只改 S.cur，然後呼叫 render()。</td></tr>
-            <tr><td><b>闖關</b></td><td class="mono">renderQuiz / answerQuiz</td><td>出題、對答案、計分。</td></tr>
-            <tr><td><b>載入</b></td><td class="mono">loadLevel / reload</td><td>換關卡、換設定、點平面移動查詢點。</td></tr>
+            <tr><td><b>資料</b></td><td class="mono">PTS / METRIC / LEVELS</td><td>10 個點及其所屬的群、三種衡量方式、7 個關卡。</td></tr>
+            <tr><td><b>資料層</b></td><td class="mono">buildSteps()</td><td>唯一執行演算法之處，並以暴力搜尋計算正確答案，用於計算召回率。</td></tr>
+            <tr><td><b>畫面層</b></td><td class="mono">paintPlane / paintList / paintHeap / paintResult</td><td>各自僅讀取 steps[S.cur]，彼此不互相呼叫。</td></tr>
+            <tr><td><b>導覽</b></td><td class="mono">goto_ / next / prev</td><td>僅修改 S.cur，再呼叫 render()。</td></tr>
+            <tr><td><b>闖關</b></td><td class="mono">renderQuiz / answerQuiz</td><td>出題、判定答案與計分。</td></tr>
+            <tr><td><b>載入</b></td><td class="mono">loadLevel / reload</td><td>切換關卡、變更設定、點選平面移動查詢點。</td></tr>
           </tbody>
         </table></div>
       </div>
 
       <div class="block">
-        <h3>你可以怎麼改</h3>
+        <h3>修改與擴充</h3>
         <div class="tablewrap"><table>
-          <thead><tr><th>想做的事</th><th>改哪裡</th><th>要動幾行</th></tr></thead>
+          <thead><tr><th>修改目標</th><th>修改位置</th><th>修改幅度</th></tr></thead>
           <tbody>
-            <tr><td>加一筆資料</td><td><code>PTS</code> 陣列（座標與所屬的群）</td><td>1 行</td></tr>
-            <tr><td>加新關卡</td><td><code>LEVELS</code> 陣列</td><td>1 筆</td></tr>
-            <tr><td>加一種量法（例如曼哈頓距離）</td><td><code>METRIC</code> 加一項，寫好 f 和 big</td><td>約 3 行</td></tr>
+            <tr><td>新增一筆資料</td><td><code>PTS</code> 陣列（座標與所屬的群）</td><td>1 行</td></tr>
+            <tr><td>新增關卡</td><td><code>LEVELS</code> 陣列</td><td>1 筆</td></tr>
+            <tr><td>新增衡量方式（例如曼哈頓距離）</td><td><code>METRIC</code> 新增一項，定義 f 與 big</td><td>約 3 行</td></tr>
           </tbody>
         </table></div>
       </div>
 
       <div class="block">
-        <h3>完整版 C++</h3>
-        <p>把視覺化拿掉之後的本體。示範餘弦相似度取前 k 名；換成歐氏距離時，把最小堆積改成最大堆積、比較方向反過來。</p>
+        <h3>搜尋核心程式（完整版）</h3>
+        <p>以下為移除視覺化後的核心程式，示範以餘弦相似度取前 k 名。改用歐氏距離時，須將最小堆積改為最大堆積，並反轉比較方向。</p>
         <pre class="code">#include &lt;vector&gt;
 #include &lt;queue&gt;
 #include &lt;cmath&gt;
@@ -734,7 +761,7 @@ double dot(const Vec&amp; a, const Vec&amp; b) {
 double norm(const Vec&amp; a) { return sqrt(dot(a, a)); }
 double cosine(const Vec&amp; a, const Vec&amp; b) {
     double na = norm(a), nb = norm(b);
-    if (na == 0 || nb == 0) return 0;     <i>// 零向量沒有方向</i>
+    if (na == 0 || nb == 0) return 0;     <i>// 零向量沒有方向，定義為 0</i>
     return dot(a, b) / (na * nb);
 }
 double l2(const Vec&amp; a, const Vec&amp; b) {
@@ -757,10 +784,10 @@ vector&lt;P&gt; topK(const Vec&amp; q, const vector&lt;Vec&gt;&amp; v, int k) {
     return out;
 }
 
-<i>// 分群索引（IVF）：先比 c 個中心，只掃最像的 nprobe 群</i>
+<i>// 分群索引（IVF）：先比較 c 個中心，僅掃描最相似的 nprobe 群</i>
 vector&lt;int&gt; probe = nearestCentroids(q, centroids, nprobe);
 for (int c : probe)
-    for (int i : members[c]) { <i>/* 同上：算分數、維護堆積 */</i> }</pre>
+    for (int i : members[c]) { <i>/* 同上：計算分數、維護堆積 */</i> }</pre>
       </div>
 
     </div>
@@ -808,19 +835,19 @@ for (int c : probe)
   var Q1 = {t:"我想養貓", x:2.0, y:0.5}, Q2 = {t:"怎麼搭車", x:0.6, y:1.4}, Q3 = {t:"帶寵物搭車", x:1.4, y:1.2};
   var LEVELS = [
     {tag:"餘弦", n:"只看方向", q:Q1, metric:"cos", k:2, norm:false, probe:0,
-     fin:"前 2 名是 P1 貓（1.000）和 P3 貓咪飼養大全（0.993）。P3 的向量長度將近 P1 的 4 倍，餘弦只看方向，長度完全不影響分數。下一關換成歐氏距離，同一個查詢，結果會不一樣。"},
-    {tag:"距離", n:"長度也算數", q:Q1, metric:"l2", k:2, norm:false, probe:0,
-     fin:"前 2 名變成 P4 寵物店（0.70）和 P1 貓（0.82）。P3 貓咪飼養大全的方向幾乎和查詢一樣，卻因為向量太長、距離 2.60 而落榜。歐氏距離把長度差也當成差異，長文件容易吃虧。"},
+     fin:"前 2 名為 P1 貓（1.000）與 P3 貓咪飼養大全（0.993）。P3 的向量長度約為 P1 的 4 倍，但餘弦僅考慮方向，長度不影響分數。下一關改用歐氏距離，同一查詢將得到不同結果。"},
+    {tag:"距離", n:"長度影響距離", q:Q1, metric:"l2", k:2, norm:false, probe:0,
+     fin:"前 2 名為 P4 寵物店（0.70）與 P1 貓（0.82）。P3 貓咪飼養大全的方向與查詢幾乎相同，但因向量過長，距離為 2.60 而未入選。歐氏距離將長度差異計為差異，長篇文件因此處於不利位置。"},
     {tag:"內積", n:"偏愛長向量", q:Q1, metric:"dot", k:2, norm:false, probe:0,
-     fin:"前 2 名是 P3 貓咪飼養大全（9.50）和 P10 寵物搬家服務（8.60）。P10 一半在講交通，和「養貓」關係不大，只因為向量很長就擠進前 2 名；真正最像的 P1 貓只有 2.55。內積同時受方向和長度影響，向量越長分數越容易變大。"},
+     fin:"前 2 名為 P3 貓咪飼養大全（9.50）與 P10 寵物搬家服務（8.60）。P10 約半數內容與交通相關，與「養貓」關聯不高，僅因向量較長而進入前 2 名；真正最相似的 P1 貓僅 2.55。內積同時受方向與長度影響，向量越長，分數越容易偏高。"},
     {tag:"正規化", n:"三者一致", q:Q1, metric:"l2", k:2, norm:true, probe:0,
-     fin:"所有向量都縮成長度 1，點全部落在單位圓上。這時用歐氏距離也排出 P1 貓、P3 貓咪飼養大全，和第 1 關的餘弦一樣。把上面的量法切到內積或餘弦，名次都不變。實務上常先正規化，再用最快的內積。"},
+     fin:"所有向量皆縮放為長度 1，全部位於單位圓上。此時以歐氏距離排序同樣得到 P1 貓、P3 貓咪飼養大全，與第 1 關的餘弦結果一致；將衡量方式切換為內積或餘弦，排序亦不變。實務上常先正規化，再使用計算成本最低的內積。"},
     {tag:"最大堆積", n:"距離前 3 小", q:Q2, metric:"l2", k:3, norm:false, probe:0,
-     fin:"要找距離「最小」的 3 個，堆積就反過來用：最大堆積的堆頂是目前 3 名裡距離最大的那一個，新點只要比它近就換掉它。結果是 P9 計程車（0.14）、P6 公車（0.36）、P8 機車（0.57）。"},
-    {tag:"分群 1", n:"快但會漏", q:Q3, metric:"l2", k:2, norm:false, probe:1,
-     fin:"Q 離 C1 寵物群的中心最近，所以只掃 C1 的 4 個點，得到 P4 寵物店、P2 狗。但真正最近的是 P5 帶狗搭捷運（0.41），它被分在 C2 交通群，這次根本沒被算到，召回率只有 1/2。這就是「近似」最近鄰：省下計算，代價是可能漏掉。"},
+     fin:"取距離最小的 3 筆時，堆積方向須反轉：最大堆積的堆頂為目前 3 名中距離最大者，新資料距離小於堆頂即取代之。結果為 P9 計程車（0.14）、P6 公車（0.36）、P8 機車（0.57）。"},
+    {tag:"分群 1", n:"速度與遺漏", q:Q3, metric:"l2", k:2, norm:false, probe:1,
+     fin:"Q 最接近 C1 寵物群的中心，因此僅掃描 C1 的 4 個點，得到 P4 寵物店與 P2 狗。然而真正最近的是 P5 帶狗搭捷運（0.41），該點被分至 C2 交通群，本次未被計算，召回率僅 1/2。此即「近似」最近鄰：節省計算量，代價是可能遺漏結果。"},
     {tag:"分群 2", n:"多搜一群", q:Q3, metric:"l2", k:2, norm:false, probe:2,
-     fin:"多搜一群（nprobe = 2），C1、C2 都掃，就找回 P5 帶狗搭捷運，前 2 名和暴力搜尋完全一樣，召回率 2/2。資料只有 10 筆時，先算中心反而比暴力法多算；資料有上百萬筆、分成上千群時，只搜幾群就能省下大部分的計算。"}
+     fin:"增加搜尋群數（nprobe = 2），同時掃描 C1 與 C2，即可找回 P5 帶狗搭捷運，前 2 名與暴力搜尋一致，召回率 2/2。資料僅 10 筆時，計算群中心反而使計算量高於暴力搜尋；資料達百萬筆並分為上千群時，僅搜尋少數群即可省下大部分計算。"}
   ];
 
   var CODE = [
@@ -829,23 +856,23 @@ for (int c : probe)
     "TopKHeap heap(k);   // 相似度用最小堆積，距離用最大堆積",
     "for (int i = 0; i < n; i++) {",
     "    if (!contains(probe, cluster[i])) continue;",
-    "    double s = score(q, v[i]);   // 內積、距離或餘弦",
+    "    double s = score(q, v[i]);   // 內積、歐氏距離或餘弦",
     "    if (heap.size() < k) heap.push({s, i});",
     "    else if (better(s, heap.top().s)) { heap.pop(); heap.push({s, i}); }",
     "}",
     "return heap.sortedBestFirst();"
   ];
   var CODE_DOC = [
-    "把查詢變成向量 q；如果要正規化，就除以它自己的長度，讓長度變成 1。",
-    "有分群索引時，先和每一群的中心比，只挑最像的 nprobe 群；沒有索引就是全部的群。",
-    "準備一個最多裝 k 筆的堆積。堆頂永遠放「留下來的裡面最差的那一筆」。",
-    "從第一筆資料看到最後一筆。",
-    "這筆資料所在的群這次沒有要搜，直接跳過，連分數都不算。",
-    "用選定的量法算出 q 和這筆資料的分數 s。",
-    "堆積還沒裝滿 k 筆，不用比，直接放進去。",
-    "堆積滿了：s 比堆頂好（相似度更大或距離更小），就丟掉堆頂、放入新的；不然這筆被淘汰。",
-    "所有資料都看完了。",
-    "把堆積裡的 k 筆由好到壞排好，就是答案。"
+    "將查詢轉換為向量 q；若須正規化，則除以其長度，使長度為 1。",
+    "使用分群索引時，先與各群中心比較，僅選出最相似的 nprobe 群；未使用索引時則包含所有群。",
+    "建立容量為 k 的堆積。堆頂恆為目前保留資料中最差的一筆。",
+    "依序掃描每一筆資料。",
+    "此筆資料所屬的群不在搜尋範圍內，直接略過，不計算分數。",
+    "以選定的衡量方式計算 q 與此筆資料的分數 s。",
+    "堆積尚未滿 k 筆，無須比較，直接加入。",
+    "堆積已滿：若 s 優於堆頂（相似度較大或距離較小），則移除堆頂並加入新資料；否則淘汰此筆。",
+    "所有資料皆已掃描完畢。",
+    "將堆積中的 k 筆依優劣排序，即為結果。"
   ];
 
   var BADGE = {start:"START", probe:"PROBE", init:"HEAP", push:"PUSH", swap:"SWAP", rej:"SKIP", pass:"PASS", rank:"RANK", done:"DONE"};
@@ -867,7 +894,7 @@ for (int c : probe)
     return a.q.x === b.q.x && a.q.y === b.q.y && a.metric === b.metric && a.k === b.k && a.norm === b.norm && a.probe === b.probe;
   }
 
-  /* 依量法把 (s, i) 排成由好到壞 */
+  /* 依衡量方式將 (s, i) 由佳至差排序 */
   function bestFirst(M){
     return function(a, b){ return (M.big ? b.s - a.s : a.s - b.s) || a.i - b.i; };
   }
@@ -940,28 +967,28 @@ for (int c : probe)
     }
 
     var qs = "(" + qr.map(f2).join(", ") + ")";
-    var startMsg = "查詢「" + esc(cfg.q.t) + "」的向量是 " + qs + "。這一關用<b>" + M.n + "</b>比較，"
-      + (M.big ? "分數<b>越大</b>越像。" : "分數是距離，<b>越小</b>越像。")
-      + (cfg.norm ? " 先正規化：除以長度 " + f2(len(qr)) + "，變成 (" + q.map(f2).join(", ") + ")，所有資料點也一樣縮到長度 1。" : "");
-    put({kind:"start", title:"查詢進來了", line:1, msg:startMsg,
-         quiz:{q:"用「" + M.n + "」比較時，分數越大越像，還是越小越像？", opts:[{t:"越大越像", v:1},{t:"越小越像", v:0}], ans:M.big ? 1 : 0}});
+    var startMsg = "查詢「" + esc(cfg.q.t) + "」的向量是 " + qs + "。本關以<b>" + M.n + "</b>衡量，"
+      + (M.big ? "分數<b>越大</b>越相似。" : "分數為距離，<b>越小</b>越相似。")
+      + (cfg.norm ? " 先行正規化：除以長度 " + f2(len(qr)) + "，得到 (" + q.map(f2).join(", ") + ")；所有資料點同樣縮放為長度 1。" : "");
+    put({kind:"start", title:"接收查詢", line:1, msg:startMsg,
+         quiz:{q:"以「" + M.n + "」衡量時，分數越大越相似，還是越小越相似？", opts:[{t:"越大越相似", v:1},{t:"越小越相似", v:0}], ans:M.big ? 1 : 0}});
 
     if(cfg.probe){
       centS = cents.map(function(c, j){ return {s:M.f(q, c), i:j}; });
       var order = centS.slice().sort(bestFirst(M));
       probe = order.slice(0, cfg.probe).map(function(o){ return o.i; });
       cnt += cents.length;
-      put({kind:"probe", title:"先比群中心", line:2,
-           quiz:{q:"用" + M.n + "比，Q 和哪一個群中心（✕）最像？要先搜那一群。", opts:CLN.map(function(t, j){ return {t:t, v:j}; }), ans:order[0].i},
-           msg:"和 3 個群中心的" + M.n + "：" + centS.map(function(c){ return CLN[c.i] + " " + fmt(c.s); }).join("、") + "。"
-             + "這次搜 " + cfg.probe + " 群：<b>" + probe.map(function(j){ return CLN[j]; }).join("、") + "</b>，其餘的群連一筆都不算。"});
+      put({kind:"probe", title:"比較群中心", line:2,
+           quiz:{q:"以" + M.n + "衡量，Q 與哪一個群中心（✕）最相似？應優先搜尋該群。", opts:CLN.map(function(t, j){ return {t:t, v:j}; }), ans:order[0].i},
+           msg:"與 3 個群中心的" + M.n + "：" + centS.map(function(c){ return CLN[c.i] + " " + fmt(c.s); }).join("、") + "。"
+             + "本次搜尋 " + cfg.probe + " 群：<b>" + probe.map(function(j){ return CLN[j]; }).join("、") + "</b>，其餘群完全略過。"});
     }
 
-    put({kind:"init", title:M.big ? "準備最小堆積" : "準備最大堆積", line:3,
-         quiz:{q:"要留下" + (M.big ? "分數最大" : "距離最小") + "的 " + k + " 筆。堆頂應該放留下來的哪一筆？", opts:[{t:"留下來的裡面最差的那一筆", v:1},{t:"留下來的裡面最好的那一筆", v:0}], ans:1},
-         msg:"最多裝 " + k + " 筆。" + (M.big
-            ? "找分數<b>最大</b>的 k 筆，用<b>最小堆積</b>：堆頂是留下來的裡面分數最低的，新資料只要和它比。"
-            : "找距離<b>最小</b>的 k 筆，用<b>最大堆積</b>：堆頂是留下來的裡面距離最大的，新資料只要比它近就換掉它。")});
+    put({kind:"init", title:M.big ? "建立最小堆積" : "建立最大堆積", line:3,
+         quiz:{q:"須保留" + (M.big ? "分數最大" : "距離最小") + "的 " + k + " 筆。堆頂應存放哪一筆？", opts:[{t:"保留資料中最差的一筆", v:1},{t:"保留資料中最佳的一筆", v:0}], ans:1},
+         msg:"容量為 " + k + " 筆。" + (M.big
+            ? "取分數<b>最大</b>的 k 筆，使用<b>最小堆積</b>：堆頂為保留資料中分數最低者，新資料僅需與其比較。"
+            : "取距離<b>最小</b>的 k 筆，使用<b>最大堆積</b>：堆頂為保留資料中距離最大者，新資料距離較小即取代之。")});
 
     var i = 0;
     while(i < n){
@@ -969,27 +996,27 @@ for (int c : probe)
         var run = [], c = PTS[i].c;
         while(i < n && !probed(i) && PTS[i].c === c){ run.push(i); i++; }
         cur = -1;
-        put({kind:"pass", title:"這一群不搜，跳過", line:5, skipping:run, label:pid(run[0]) + (run.length > 1 ? "～" + pid(run[run.length - 1]) : "") + " 跳過",
-             msg:(run.length > 1 ? pid(run[0]) + "～" + pid(run[run.length - 1]) : pid(run[0])) + " 屬於 " + CLN[c] + "，這次沒有要搜，直接跳過，一筆都不算。"});
+        put({kind:"pass", title:"不在搜尋範圍，略過", line:5, skipping:run, label:pid(run[0]) + (run.length > 1 ? "～" + pid(run[run.length - 1]) : "") + " 略過",
+             msg:(run.length > 1 ? pid(run[0]) + "～" + pid(run[run.length - 1]) : pid(run[0])) + " 屬於 " + CLN[c] + "，不在本次搜尋範圍內，直接略過，不計算分數。"});
         continue;
       }
       var s = M.f(q, V[i]), full = heap.length >= k, top = full ? heap[0] : null;
       var wins = full ? worse(top, {s:s, i:i}) : true;
-      var quiz = full ? {q:"堆頂是 " + pid(top.i) + "（" + fmt(top.s) + "）。" + pid(i) + " " + PTS[i].t + " 的" + M.n + "是 " + fmt(s) + "，進得了前 " + k + " 名嗎？",
-                         opts:[{t:"進得了，換掉堆頂", v:1},{t:"進不了，直接淘汰", v:0}], ans:wins ? 1 : 0} : null;
+      var quiz = full ? {q:"堆頂是 " + pid(top.i) + "（" + fmt(top.s) + "）。" + pid(i) + " " + PTS[i].t + " 的" + M.n + "是 " + fmt(s) + "，能否進入前 " + k + " 名？",
+                         opts:[{t:"能，取代堆頂", v:1},{t:"不能，淘汰", v:0}], ans:wins ? 1 : 0} : null;
       scores[i] = s; cnt++; cur = i;
-      var head = pid(i) + " " + esc(PTS[i].t) + " 的向量是 (" + V[i].map(f2).join(", ") + ")，" + M.n + "是 <b>" + fmt(s) + "</b>。";
-      if(cfg.metric === "cos") head += "夾角約 " + Math.round(Math.acos(Math.max(-1, Math.min(1, s))) * 180 / Math.PI) + "°。";
+      var head = pid(i) + " " + esc(PTS[i].t) + " 的向量為 (" + V[i].map(f2).join(", ") + ")，" + M.n + "為 <b>" + fmt(s) + "</b>。";
+      if(cfg.metric === "cos") head += "夾角約為 " + Math.round(Math.acos(Math.max(-1, Math.min(1, s))) * 180 / Math.PI) + "°。";
       if(!full){
         heapPush(heap, {s:s, i:i}, worse);
-        put({kind:"push", title:"堆積還沒滿，直接放", line:7, label:pid(i) + " " + fmt(s), quiz:quiz, msg:head + "堆積裡只有 " + (heap.length - 1) + " 筆，還裝得下。"});
+        put({kind:"push", title:"堆積未滿，直接加入", line:7, label:pid(i) + " " + fmt(s), quiz:quiz, msg:head + "堆積中僅有 " + (heap.length - 1) + " 筆，尚有空間。"});
       } else if(wins){
         var old = heapPop(heap, worse); heapPush(heap, {s:s, i:i}, worse);
-        put({kind:"swap", title:"比堆頂好，換掉它", line:8, label:pid(i) + " " + fmt(s), quiz:quiz,
-             msg:head + "比堆頂 " + pid(old.i) + "（" + fmt(old.s) + "）" + (M.big ? "大" : "近") + "，" + pid(old.i) + " 被擠出去。"});
+        put({kind:"swap", title:"優於堆頂，取代", line:8, label:pid(i) + " " + fmt(s), quiz:quiz,
+             msg:head + "優於堆頂 " + pid(old.i) + "（" + fmt(old.s) + "）" + (M.big ? "，分數較大" : "，距離較小") + "；" + pid(old.i) + " 被移出堆積。"});
       } else {
-        put({kind:"rej", title:"沒有比堆頂好，淘汰", line:8, label:pid(i) + " " + fmt(s), quiz:quiz,
-             msg:head + "沒有比堆頂 " + pid(top.i) + "（" + fmt(top.s) + "）" + (M.big ? "大" : "近") + "，不用動堆積。"});
+        put({kind:"rej", title:"未優於堆頂，淘汰", line:8, label:pid(i) + " " + fmt(s), quiz:quiz,
+             msg:head + "未優於堆頂 " + pid(top.i) + "（" + fmt(top.s) + "），堆積不變。"});
       }
       i++;
     }
@@ -1000,15 +1027,15 @@ for (int c : probe)
     recall = {hit:hit, k:truth.length};
     phase = "final";
     var missed = truth.filter(function(t){ return !result.some(function(r){ return r.i === t.i; }); });
-    put({kind:"rank", title:"全部看完，排出名次", line:10,
-         quiz:cfg.probe ? {q:"這次只搜了部分的群。找到的前 " + k + " 名，一定和暴力搜尋的正確答案一樣嗎？", opts:[{t:"不一定，可能漏掉", v:1},{t:"一定一樣", v:0}], ans:1} : null,
-         msg:"前 " + k + " 名由好到壞：" + result.map(function(r){ return pid(r.i) + " " + esc(PTS[r.i].t) + "（" + fmt(r.s) + "）"; }).join("、") + "。共算了 " + cnt + " 次。"
-           + (missed.length ? " <b>漏掉了</b> " + missed.map(function(t){ return pid(t.i) + " " + esc(PTS[t.i].t) + "（" + fmt(t.s) + "）"; }).join("、") + "，它不在搜尋的群裡。" : (cfg.probe ? " 和暴力搜尋的答案完全一樣。" : ""))});
+    put({kind:"rank", title:"掃描完成，排序結果", line:10,
+         quiz:cfg.probe ? {q:"本次僅搜尋部分的群。所得的前 " + k + " 名，是否必定與暴力搜尋的正確答案相同？", opts:[{t:"不一定，可能遺漏", v:1},{t:"必定相同", v:0}], ans:1} : null,
+         msg:"前 " + k + " 名依序為：" + result.map(function(r){ return pid(r.i) + " " + esc(PTS[r.i].t) + "（" + fmt(r.s) + "）"; }).join("、") + "。共計算 " + cnt + " 次。"
+           + (missed.length ? " <b>遺漏</b> " + missed.map(function(t){ return pid(t.i) + " " + esc(PTS[t.i].t) + "（" + fmt(t.s) + "）"; }).join("、") + "，該筆資料不在搜尋的群中。" : (cfg.probe ? " 與暴力搜尋的結果一致。" : ""))});
 
     var canned = S.levelIdx >= 0 && sameCfg(cfg, LEVELS[S.levelIdx]);
-    put({kind:"done", title:"這一關的重點", line:10,
+    put({kind:"done", title:"本關重點", line:10,
          msg:canned ? LEVELS[S.levelIdx].fin
-           : "這是你自己調的設定。試試看換量法、打開正規化或改 nprobe，看看名次和召回率怎麼變。" + (cfg.probe ? " 召回率 " + hit + "/" + truth.length + "。" : "")});
+           : "此為自訂設定。可變更衡量方式、啟用正規化或調整 nprobe，觀察排序與召回率的變化。" + (cfg.probe ? " 召回率 " + hit + "/" + truth.length + "。" : "")});
     return steps;
   }
 
@@ -1029,9 +1056,9 @@ for (int c : probe)
     var cmp = "";
     if(st.cur >= 0){
       var s = st.scores[st.cur];
-      cmp = "目前比對：Q 和 " + pid(st.cur) + " " + esc(PTS[st.cur].t) + "，" + st.M.n + " = <b>" + st.fmt(s) + "</b>"
-        + (st.M === METRIC.cos ? "（夾角約 " + Math.round(Math.acos(Math.max(-1, Math.min(1, s))) * 180 / Math.PI) + "°）" : "")
-        + (st.M === METRIC.l2 ? "（虛線長度）" : st.M === METRIC.dot ? "（兩支箭頭方向越近、越長，內積越大）" : "");
+      cmp = "目前比對：Q 與 " + pid(st.cur) + " " + esc(PTS[st.cur].t) + "，" + st.M.n + " = <b>" + st.fmt(s) + "</b>"
+        + (st.M === METRIC.cos ? "（夾角約為 " + Math.round(Math.acos(Math.max(-1, Math.min(1, s))) * 180 / Math.PI) + "°）" : "")
+        + (st.M === METRIC.l2 ? "（即虛線長度）" : st.M === METRIC.dot ? "（兩向量方向越接近、長度越長，內積越大）" : "");
     } else if(st.centS){
       cmp = "群中心的" + st.M.n + "：" + st.centS.map(function(x){ return CLN[x.i] + " <b>" + st.fmt(x.s) + "</b>"; }).join("、");
     }
@@ -1133,7 +1160,7 @@ for (int c : probe)
     }
   }
 
-  var ST_TXT = {cur:"比對中", "in":"在堆積裡", out:"淘汰", skip:"不搜", use:"結果", miss:"漏掉"};
+  var ST_TXT = {cur:"比對中", "in":"在堆積中", out:"淘汰", skip:"略過", use:"結果", miss:"遺漏"};
   function paintList(){
     var st = S.steps[S.cur], host = $("dlist");
     host.innerHTML = '<div class="drow head"><span>點</span><span>內容</span><span class="vc">向量</span><span class="ln">長度</span><span>' + esc(st.M.n.replace("相似度", "")) + '</span><span class="st">狀態</span></div>';
@@ -1161,21 +1188,21 @@ for (int c : probe)
       host.appendChild(c);
     });
     $("heapHint").textContent = st.heap.length
-      ? "裝了 " + st.heap.length + " / " + S.cfg.k + " 筆。堆頂是其中" + (big ? "分數最低" : "距離最大") + "的，新資料只要和它比。"
-      : "最多裝 " + S.cfg.k + " 筆，現在是空的。";
+      ? "已存 " + st.heap.length + " / " + S.cfg.k + " 筆。堆頂為其中" + (big ? "分數最低" : "距離最大") + "者，新資料僅需與其比較。"
+      : "容量為 " + S.cfg.k + " 筆，目前為空。";
   }
 
   function paintResult(){
     var st = S.steps[S.cur], host = $("result");
-    if(!st.result){ host.textContent = "全部看完才知道。"; return; }
+    if(!st.result){ host.textContent = "完成全部比對後顯示。"; return; }
     function lst(a, mark){
       return a.map(function(r){
         var miss = mark && !st.result.some(function(x){ return x.i === r.i; });
         return '<span class="' + (miss ? "miss" : "") + '"><b>' + pid(r.i) + "</b> " + esc(PTS[r.i].t) + "（" + st.fmt(r.s) + "）</span>";
       }).join("、");
     }
-    host.innerHTML = "這次找到：" + lst(st.result, false) + "<br>暴力搜尋的正確答案：" + lst(st.truth, true)
-      + "<br>召回率 <b>" + st.recall.hit + "/" + st.recall.k + "</b>，共算了 " + st.cnt + " 次（暴力搜尋要 " + PTS.length + " 次）。";
+    host.innerHTML = "本次結果：" + lst(st.result, false) + "<br>暴力搜尋的正確答案：" + lst(st.truth, true)
+      + "<br>召回率 <b>" + st.recall.hit + "/" + st.recall.k + "</b>，共計算 " + st.cnt + " 次（暴力搜尋需 " + PTS.length + " 次）。";
   }
 
   function paintStats(){
@@ -1214,7 +1241,7 @@ for (int c : probe)
     } else {
       box.classList.add("idle");
       $("algoDocLn").textContent = "—";
-      $("algoDocTxt").textContent = "按「下一步」後，這裡會說明目前亮起的程式行。";
+      $("algoDocTxt").textContent = "按「下一步」後，此處將說明目前標示的程式行。";
     }
   }
 
@@ -1230,7 +1257,7 @@ for (int c : probe)
     var ol = $("log");
     ol.innerHTML = "";
     if(S.cur === 0){
-      ol.innerHTML = '<li class="log-empty">還沒開始。</li>';
+      ol.innerHTML = '<li class="log-empty">尚未開始。</li>';
       $("logNote").textContent = "";
       return;
     }
@@ -1297,20 +1324,20 @@ for (int c : probe)
     if(ni === -1){
       opts.innerHTML = "";
       if(S.cur < S.steps.length - 1){
-        q.textContent = "題目答完了，看看這一關的重點。";
+        q.textContent = "題目已全部作答，請檢視本關重點。";
         var v = document.createElement("button");
-        v.className = "btn btn-primary"; v.type = "button"; v.textContent = "看重點 →";
+        v.className = "btn btn-primary"; v.type = "button"; v.textContent = "本關重點 →";
         v.addEventListener("click", function(){ goto_(S.steps.length - 1); });
         opts.appendChild(v);
         return;
       }
-      q.textContent = "這一關結束了。";
+      q.textContent = "本關已完成。";
       var b = document.createElement("button");
       b.className = "btn btn-primary"; b.type = "button"; b.textContent = "下一關 →";
       b.addEventListener("click", function(){ loadLevel((Math.max(0, S.levelIdx) + 1) % LEVELS.length); });
       opts.appendChild(b);
       var r = document.createElement("button");
-      r.className = "btn"; r.type = "button"; r.textContent = "↺ 這關重來";
+      r.className = "btn"; r.type = "button"; r.textContent = "↺ 重新練習本關";
       r.addEventListener("click", function(){ reload(); });
       opts.appendChild(r);
       return;
@@ -1349,8 +1376,8 @@ for (int c : probe)
     }
     goto_(ni);
     var pre = win
-      ? '<span class="verdict ok">✓ 答對了。</span> '
-      : '<span class="verdict no">✗ 不對，正確答案是「' + esc(correctLabel) + '」。</span> ';
+      ? '<span class="verdict ok">✓ 正確。</span> '
+      : '<span class="verdict no">✗ 錯誤，正確答案為「' + esc(correctLabel) + '」。</span> ';
     $("sayText").innerHTML = pre + st.msg;
     $("sScore").textContent = S.score;
     $("sStreak").textContent = S.streak;
@@ -1416,7 +1443,7 @@ for (int c : probe)
     if(m === "quiz"){
       S.score = 0; S.streak = 0; S.best = 0; S.asked = 0; S.right = 0;
       goto_(0);
-      say("start", "闖關開始", "看著平面和分數，判斷下一步會發生什麼。連續答對會加分。");
+      say("start", "闖關模式", "請依據平面與分數，判斷下一步的結果。連續答對有加分。");
     } else {
       render();
     }
@@ -1439,7 +1466,7 @@ for (int c : probe)
     var x = (sx - v.M) / v.W * v.R, y = (v.M + v.W - sy) / v.W * v.R;
     if(x < 0.05 || y < 0.05 || x > v.R || y > v.R) return;
     if(S.cfg.norm){ x = Math.min(x, 1.2); y = Math.min(y, 1.2); }
-    changeCfg({q:{t:"自己放的點", x:Math.round(x * 10) / 10 || 0.1, y:Math.round(y * 10) / 10 || 0.1}});
+    changeCfg({q:{t:"自訂查詢", x:Math.round(x * 10) / 10 || 0.1, y:Math.round(y * 10) / 10 || 0.1}});
   });
   Array.prototype.forEach.call(document.querySelectorAll(".mode-btn"), function(b){
     b.addEventListener("click", function(){ setMode(b.getAttribute("data-mode")); });
